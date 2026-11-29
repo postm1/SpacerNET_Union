@@ -112,7 +112,7 @@ The initial five group filters are:
 The list now has **24 filters**, covering both lists in **VOB List** and the selection filter in the object tree:
 WP + freepoints, WP only, freepoints only, oCMOB, dynamic collision enabled, oCMobInter, lights, sounds,
 ignore PFX, invisible objects, ignore decals, ignore decals and PFX, decals only, PFX only, zCTrigger, zCZone, oCZoneMusic,
-exact `zCVob` instances only, and exact `zCVob` + `oCMOB` instances (base classes only, subclasses excluded).
+exact `zCVob` instances only, and exact `zCVob` base instances plus `oCMOB` and all its subclasses.
 The old selection list labels its oCMobInter test as "Trigger"; the group window explicitly offers oCMobInter and zCTrigger separately.
 "Invisible" includes objects with no visual or with showVisual disabled.
 

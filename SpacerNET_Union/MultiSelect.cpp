@@ -145,10 +145,10 @@ namespace GOTHIC_ENGINE {
         kind.trigger = vob->CastTo<zCTrigger>() != nullptr;
         kind.zone = vob->CastTo<zCZone>() != nullptr;
         kind.musicZone = vob->CastTo<oCZoneMusic>() != nullptr;
-        // Exact-type checks against the class registry (same idiom as ErrorReport_Vobs.cpp):
-        // both new filters match base classes only, not the CastTo subtrees.
+        // Exact-type check against the class registry (same idiom as ErrorReport_Vobs.cpp):
+        // filter 22 matches the zCVob base class only; filter 23 adds the whole oCMOB subtree.
         kind.exactZCVob = vob->_GetClassDef() == zCVob::classDef;
-        kind.zcvobOrMob = kind.exactZCVob || vob->_GetClassDef() == oCMOB::classDef;
+        kind.zcvobOrMob = kind.exactZCVob || kind.mob;
         return SpacerSelection::Matches(theApp.options.GetIntVal("multiSelectionFilter"), kind);
     }
 

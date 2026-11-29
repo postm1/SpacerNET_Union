@@ -102,7 +102,7 @@ Filter mapping: 0 all, 1 without mover subtrees, 2 without WP/freepoints, 3 item
 5 WP/freepoints, 6 waypoints, 7 freepoints, 8 oCMOB, 9 dynamic collision, 10 oCMobInter,
 11 lights, 12 sounds, 13 without PFX, 14 invisible, 15 without decals, 16 without decals/PFX,
 17 decals, 18 PFX, 19 triggers, 20 zones, 21 music zones, 22 exact zCVob instances only,
-23 exact zCVob and oCMOB instances (base classes, subclasses excluded).
+23 exact zCVob base instances plus oCMOB and its subclasses.
 These are group API IDs, independent of the legacy VOB List controls' indices.
 Keep existing group IDs stable because they are persisted.
 
