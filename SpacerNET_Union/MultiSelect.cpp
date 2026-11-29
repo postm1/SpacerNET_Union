@@ -257,7 +257,21 @@ namespace GOTHIC_ENGINE {
 
     void MultiSelect::RemoveSelected() {
         EndTranslation();
-        GetCount();
+        int count = GetCount();
+        if (count == 0)
+            return;
+
+        // The managed UI confirms the mass removal; declining keeps the selection intact.
+        // The count travels on the Interchange stack (the handler reads and pops it); the
+        // answer comes back as the return value.
+        static auto confirmRemoval = (intFuncPointer)GetProcAddress(theApp.module, "Export_ConfirmGroupDelete");
+        if (confirmRemoval) {
+            Stack_PushInt(count);
+            int confirmed = confirmRemoval();
+            if (!confirmed)
+                return;
+        }
+
         std::vector<zCVob*> selected;
         for (uint i = 0; i < theApp.SelectedVobs.GetNum(); ++i) {
             auto vob = theApp.SelectedVobs[i];
