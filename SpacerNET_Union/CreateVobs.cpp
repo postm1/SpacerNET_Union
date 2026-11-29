@@ -665,8 +665,37 @@ namespace GOTHIC_ENGINE {
 		{
 			theApp.SetChangesWereMade(true);
 
-			// Per-vob removal log dropped: mass delete floods the editor console.
-			// C# prints one summary line per removal batch instead.
+			// Detailed per-vob line: single deletions and groups under 10 vobs; big group
+			// batches stay quiet, C# prints one summary line for them instead.
+			if (!theApp.groupVobRemoval || theApp.groupVobRemovalCount < 10)
+			{
+				zSTRING info = "-> OnRemoveVob: " + Z AHEX32((uint)vob) + " Name: " + vob->GetVobName();
+
+				info += " (";
+				info = info + vob->_GetClassDef()->GetClassName_();
+				info += ")";
+
+				info += " Visual: ";
+
+				if (auto pVisual = vob->GetVisual())
+				{
+					info += pVisual->GetVisualName();
+				}
+
+				info += " ChildrenVobs: ";
+
+				if (vob->HasChildren())
+				{
+					info += " YES";
+				}
+				else
+				{
+					info += " NO";
+				}
+
+				cmd << info << endl;
+			}
+
 			CALL_OnDeleteVob(vob);
 
 			//OutFile("OnRemoveVob: vob: " + AHEX32((uint)vob), true);

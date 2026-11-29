@@ -102,6 +102,8 @@ namespace GOTHIC_ENGINE {
 		this->timerAutoSave = 0;
 		this->changesWereMade = false;
 		this->changesAfterAutoSaveWereMade = false;
+		this->groupVobRemoval = false;
+		this->groupVobRemovalCount = 0;
 
 		updateMatrix.ResetMatrixUpdate();
 		

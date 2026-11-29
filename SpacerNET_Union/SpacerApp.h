@@ -243,6 +243,11 @@ namespace GOTHIC_ENGINE {
 
 			Array<zCVob*> SelectedVobs;
 
+			// Detailed removal log context for OnRemoveVob: set only while a group delete
+			// runs, so single/small deletions still print their vob name and visual.
+			bool groupVobRemoval;
+			int groupVobRemovalCount;
+
 			ActionRestore restorator;
 			CameraManager camMan;
 

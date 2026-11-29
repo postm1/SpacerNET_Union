@@ -278,6 +278,9 @@ namespace GOTHIC_ENGINE {
             vob->AddRef();
             selected.push_back(vob);
         }
+        // Detailed OnRemoveVob logging stays on for groups under 10 vobs.
+        theApp.groupVobRemoval = true;
+        theApp.groupVobRemovalCount = count;
         theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
         for (auto vob : selected) {
             if (ogame && vob->GetHomeWorld() == ogame->GetWorld())
@@ -285,6 +288,7 @@ namespace GOTHIC_ENGINE {
             vob->Release();
         }
         theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+        theApp.groupVobRemoval = false;
         theApp.SelectedVobs.Clear();
     }
 
