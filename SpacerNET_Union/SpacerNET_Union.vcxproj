@@ -1149,6 +1149,10 @@
       <SubType>
       </SubType>
     </ClInclude>
+    <ClInclude Include="RenderAxis.cpp">
+      <SubType>
+      </SubType>
+    </ClInclude>
     <ClInclude Include="TreeHierarchy.cpp">
       <SubType>
       </SubType>

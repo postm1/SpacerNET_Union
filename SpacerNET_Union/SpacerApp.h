@@ -306,7 +306,6 @@ namespace GOTHIC_ENGINE {
 		void KeysLoop();
 		void RenderPortals();
 		void RenderAxis();
-		void RenderTextScreen(zCView* pView, zVEC3 pos, zSTRING text, zCOLOR color);
 		void RemoveMobInterHelpVobs();
 		void HideMobInterHelpVobs();
 		void CheckForBadPlugins();

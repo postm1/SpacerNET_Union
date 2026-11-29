@@ -2897,6 +2897,9 @@
     <ClInclude Include="Spacer_Loop.cpp">
       <Filter>Plugin\Workspace\Plugin\Main\SpacerApp</Filter>
     </ClInclude>
+    <ClInclude Include="RenderAxis.cpp">
+      <Filter>Plugin\Workspace\Plugin\Main\SpacerApp</Filter>
+    </ClInclude>
     <ClInclude Include="Utils.cpp">
       <Filter>Plugin\Workspace\Plugin\Utils</Filter>
     </ClInclude>
