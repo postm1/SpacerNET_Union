@@ -4,7 +4,7 @@ Multi-selection now supports shared-center rotation and world-space translation,
 Transforms preserve relative positions, apply selected parent/child transforms once, retain unselected descendant world transforms
 and update selected mover keyframe positions/orientations. Waypoint positions, camera splines and PFX bounds are refreshed.
 
-The selector adds 22 group filters, consistent DX7/DX11 candidate enumeration, 32-entry group-transform undo,
+The selector adds 24 group filters, consistent DX7/DX11 candidate enumeration, 32-entry group-transform undo,
 and an API for selection changes from Objects/Fast access. Selection changes validate current-world addresses before dereferencing them.
 Focus-acquisition clicks and zero-area clicks preserve the group; subsequent deliberate rectangles retain normal replace/add/subtract behavior.
 World/hierarchy/keyframe validation and deletion hooks invalidate stale snapshots.

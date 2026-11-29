@@ -4,20 +4,23 @@
 
 namespace SpacerSelection {
 // Keep the initial five IDs stable: they are persisted in spacer_net.ini.
+// Append new filters before FilterCount: IDs are persisted, never renumber existing ones.
 enum Filter { All, WithoutMovers, WithoutWaypoints, OnlyItems, OnlyVobs,
     Points, Waypoints, Freepoints, Mobs, DynamicCollision, InteractiveMobs,
     Lights, Sounds, WithoutPfx, Invisible, WithoutDecals, WithoutDecalsAndPfx,
-    Decals, Particles, Triggers, Zones, MusicZones, FilterCount };
+    Decals, Particles, Triggers, Zones, MusicZones, OnlyZCVob, ZCVobAndMobs, FilterCount };
 struct Kind {
     bool editable, item, mover, moverAncestor, waypoint, freepoint;
     bool mob, dynamicCollision, interactiveMob, light, sound;
     bool pfx, invisible, decal, trigger, zone, musicZone;
+    bool exactZCVob, zcvobOrMob;
     // VS 2015 cannot aggregate-initialize a type with default member initializers.
     Kind(bool canEdit, bool isItem, bool isMover, bool hasMoverAncestor, bool isWaypoint, bool isFreepoint)
         : editable(canEdit), item(isItem), mover(isMover), moverAncestor(hasMoverAncestor),
           waypoint(isWaypoint), freepoint(isFreepoint), mob(false), dynamicCollision(false),
           interactiveMob(false), light(false), sound(false), pfx(false), invisible(false),
-          decal(false), trigger(false), zone(false), musicZone(false) {}
+          decal(false), trigger(false), zone(false), musicZone(false),
+          exactZCVob(false), zcvobOrMob(false) {}
 };
 inline bool Matches(int filter, const Kind& k) {
     if (!k.editable) return false;
@@ -44,6 +47,8 @@ inline bool Matches(int filter, const Kind& k) {
     case Triggers: return k.trigger;
     case Zones: return k.zone;
     case MusicZones: return k.musicZone;
+    case OnlyZCVob: return k.exactZCVob;
+    case ZCVobAndMobs: return k.zcvobOrMob;
     default: return false;
     }
 }

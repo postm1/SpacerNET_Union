@@ -26,7 +26,7 @@ Source locations:
 | Function | Inputs | Result / behavior |
 | --- | --- | --- |
 | `Extern_GetMultiSelectionCount()` | None | Current count after stale/filter pruning; 0 outside group mode or without a world |
-| `Extern_SetMultiSelectionFilter(int filter)` | Group filter ID 0..21 | Persist filter, finish active gesture, cancel rectangle, prune membership; invalid IDs are ignored |
+| `Extern_SetMultiSelectionFilter(int filter)` | Group filter ID 0..23 | Persist filter, finish active gesture, cancel rectangle, prune membership; invalid IDs are ignored |
 | `Extern_ChangeMultiSelection(uint vob, int action)` | Current-world address; action 0 replace, 1 add, 2 remove | Group count on success, -1 on rejected state/address/action/filter |
 | `Extern_GetMultiSelectionVobs(uint* vobs, int capacity)` | Caller-owned output buffer; null/0 for size query | Total group size, writing at most `capacity` addresses; 0 outside group mode or without a world |
 | `Extern_SetMultiSelectionThroughWalls(int enabled)` | 0 off, nonzero on | Persist geometry-occlusion option and cancel the active rectangle |
@@ -90,7 +90,7 @@ New integer settings in the existing `SPACER` section of `spacer_net.ini`:
 
 | Key | Default | Values |
 | --- | --- | --- |
-| `multiSelectionFilter` | 0 | Filter IDs 0..21 |
+| `multiSelectionFilter` | 0 | Filter IDs 0..23 |
 | `multiSelectionTransformMode` | 0 | 0 translation, 1 rotation |
 | `multiSelectionThroughWalls` | 0 | 0 geometry occlusion, 1 through geometry |
 
@@ -101,7 +101,8 @@ Existing bindings provide translation/rotation switching, movement, rotation, sp
 Filter mapping: 0 all, 1 without mover subtrees, 2 without WP/freepoints, 3 items, 4 VOBs excluding items/movers,
 5 WP/freepoints, 6 waypoints, 7 freepoints, 8 oCMOB, 9 dynamic collision, 10 oCMobInter,
 11 lights, 12 sounds, 13 without PFX, 14 invisible, 15 without decals, 16 without decals/PFX,
-17 decals, 18 PFX, 19 triggers, 20 zones, 21 music zones.
+17 decals, 18 PFX, 19 triggers, 20 zones, 21 music zones, 22 exact zCVob instances only,
+23 exact zCVob and oCMOB instances (base classes, subclasses excluded).
 These are group API IDs, independent of the legacy VOB List controls' indices.
 Keep existing group IDs stable because they are persisted.
 

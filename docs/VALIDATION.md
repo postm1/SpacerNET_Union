@@ -16,7 +16,7 @@ Last automated validation: **2026-11-27**.
 The workstation has a newer installed runtime. A .NET 4.0 compilation target and XP-compatible PE headers do not constitute execution on original CLR 4.0 or Windows XP.
 The native build used the workstation's installed Universal CRT headers/libraries alongside the original Windows SDK 7.1A and the v140 compiler.
 
-Native coverage includes all 22 filters, occlusion, identical DX7/DX11 candidate enumeration,
+Native coverage includes all 24 filters, occlusion, identical DX7/DX11 candidate enumeration,
 selected/unselected hierarchies, positions and orientations, mover keyframes, collision restoration,
 waypoint/camera/PFX updates, continuous keyboard gestures, bounded undo, deletion, stale worlds and rejected input.
 Twenty deterministic generated hierarchies exercise 1,200 additional objects.
