@@ -114,8 +114,8 @@ namespace GOTHIC_ENGINE {
 
 		if (FileExists(filePath.ToChar()))
 		{
-			MessageBox(0, "SpacerNET is not compatible with Union_Raw_Input plugin!", 0, 0);
-			exit(0);
+			//MessageBox(0, "SpacerNET is not compatible with Union_Raw_Input plugin!", 0, 0);
+			//exit(0);
 		}
 
 
