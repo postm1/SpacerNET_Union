@@ -26,6 +26,26 @@
    `treeViewSearchClass_AfterSelect`, `treeViewSearchClass_NodeMouseDoubleClick`,
    `comboBoxPropsEnumSearch_SelectedIndexChanged`, `textBoxSearchVobs_TextChanged`,
    `ChangeVecDataTextBox` (`ObjectsWin.cs`).
+4. **После конвертации с активной «Новый» поиск («Искать») возвращал все вобы.**
+   Причина: `button9_Click` считает `selectedCount` только по `searchProps`; если поля
+   отмечались при «Новый», отметки уходили в `newProps` → `countSelected=0` → движок
+   `SearchFillVobClass` входит в ветку «нет критериев» и вставляет все вобы. Кроме того
+   `radioButtonConvertNew.Checked` оставался true после `ResetInterface()` (радиокнопки
+   лишь скрывались). Кроме того дерево свойств оставалось пустым («Новый» без целевого
+   класса очищает `treeViewSearchClass`), и класс приходилось выбирать вручную.
+   **Исправлено:** `ObjectsWin.Reset()` (вызывается из `MainForm.ResetInterface()` при
+   перезагрузке локации) теперь: (1) сбрасывает радиокнопку на «Старый» под флагом
+   `dontUpdateConvertRadio` (guard в оба `CheckedChanged`, чтобы не триггерить хрупкий
+   перелив `FillClassFields(clean=false)`); (2) вызывает
+   `comboBoxSearchClass_SelectedIndexChanged(comboBoxSearchClass, null)` — штатный путь,
+   который заполняет `searchProps`+дерево (`FillClassFields(clean=true)`) и обновляет
+   `comboBoxSearchClassReplace`. Сброс режима (`comboBoxSearchType.SelectedIndex = 0`) в
+   `Reset()` уже был. При инициализации (`isInit=false`) handler выходит рано — engine-вызовов нет.
+   Дополнительно: в `comboBoxSearchType_SelectedIndexChanged` при переключении в режим
+   «Искать» (индекс 0) радиокнопка тоже принудительно ставится на «Старый» + дерево
+   поискового класса восстанавливается (тот же паттерн: `dontUpdateConvertRadio` + вызов
+   `comboBoxSearchClass_SelectedIndexChanged`) — иначе после «Новый» из конвертации поиск
+   читает `newProps` и не работает.
 
 ## Сборка и запуск
 
