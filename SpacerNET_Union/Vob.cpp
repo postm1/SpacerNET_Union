@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -19,7 +19,7 @@ namespace GOTHIC_ENGINE {
 		{
 			ogame->GetWorld()->RemoveVob(theApp.currentVobRender);
 			zRELEASE(theApp.currentVobRender);
-			//print.PrintRed("Сущ. воб удален!");
+			//print.PrintRed("РЎСѓС‰. РІРѕР± СѓРґР°Р»РµРЅ!");
 		}
 
 		if (visual.Length() == 0)

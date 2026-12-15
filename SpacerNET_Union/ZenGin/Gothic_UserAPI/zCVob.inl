@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 
 // User API for zCVob
 // Add your methods here
@@ -47,36 +47,36 @@ zCVob* GetParentVob()
 
 bool zCVob::HasChildrenRec(zCVob* pVobFutureParent, int maxDepth = 100)
 {
-    // Защита от nullptr и проверка на самого себя
+    // Р—Р°С‰РёС‚Р° РѕС‚ nullptr Рё РїСЂРѕРІРµСЂРєР° РЅР° СЃР°РјРѕРіРѕ СЃРµР±СЏ
     if (!pVobFutureParent || pVobFutureParent == this)
-        return true; // Нельзя перемещать в себя или в nullptr
+        return true; // РќРµР»СЊР·СЏ РїРµСЂРµРјРµС‰Р°С‚СЊ РІ СЃРµР±СЏ РёР»Рё РІ nullptr
 
     if (maxDepth <= 0)
-        return false; // Защита от бесконечной рекурсии (на случай циклов)
+        return false; // Р—Р°С‰РёС‚Р° РѕС‚ Р±РµСЃРєРѕРЅРµС‡РЅРѕР№ СЂРµРєСѓСЂСЃРёРё (РЅР° СЃР»СѓС‡Р°Р№ С†РёРєР»РѕРІ)
 
     auto node = this->globalVobTreeNode;
     if (!node)
-        return false; // Нет детей - pVobFutureParent не может быть ребенком
+        return false; // РќРµС‚ РґРµС‚РµР№ - pVobFutureParent РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ СЂРµР±РµРЅРєРѕРј
 
-    // Обходим всех детей текущего воба
+    // РћР±С…РѕРґРёРј РІСЃРµС… РґРµС‚РµР№ С‚РµРєСѓС‰РµРіРѕ РІРѕР±Р°
     zCTree<zCVob>* childNode = node->GetFirstChild();
     while (childNode)
     {
         zCVob* childVob = childNode->GetData();
 
-        // Если нашли pVobFutureParent среди детей
+        // Р•СЃР»Рё РЅР°С€Р»Рё pVobFutureParent СЃСЂРµРґРё РґРµС‚РµР№
         if (childVob == pVobFutureParent)
             return true;
 
-        // Рекурсивно проверяем поддерево этого ребенка
+        // Р РµРєСѓСЂСЃРёРІРЅРѕ РїСЂРѕРІРµСЂСЏРµРј РїРѕРґРґРµСЂРµРІРѕ СЌС‚РѕРіРѕ СЂРµР±РµРЅРєР°
         if (childVob && childVob->HasChildrenRec(pVobFutureParent, maxDepth - 1))
             return true;
 
-        // Переходим к следующему ребенку на том же уровне
+        // РџРµСЂРµС…РѕРґРёРј Рє СЃР»РµРґСѓСЋС‰РµРјСѓ СЂРµР±РµРЅРєСѓ РЅР° С‚РѕРј Р¶Рµ СѓСЂРѕРІРЅРµ
         childNode = childNode->GetNextChild();
     }
 
-    return false; // pVobFutureParent не найден в поддереве
+    return false; // pVobFutureParent РЅРµ РЅР°Р№РґРµРЅ РІ РїРѕРґРґРµСЂРµРІРµ
 }
 
 zCEventManager*		GetEventManager(const zBOOL dontCreateIfNotPresent = FALSE) { return GetEM(dontCreateIfNotPresent); };

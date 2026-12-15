@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -6,7 +6,7 @@ namespace GOTHIC_ENGINE {
 	void CreateBaseVobTreeBuildTree(zCTree<zCVob>* node, bool& foundBadItem);
 
 	// Add your code here . . .
-	// список итемов в окно
+	// СЃРїРёСЃРѕРє РёС‚РµРјРѕРІ РІ РѕРєРЅРѕ
 	void SpacerApp::CreateItemsList()
 	{
 		auto addItem = (callVoidFunc)GetProcAddress(theApp.module, "AddItemToList");

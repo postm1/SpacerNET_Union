@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 
 // User API for zTBBox3D
 // Add your methods here
@@ -10,9 +10,9 @@ float GetMaxExtent();
 zVEC3 GetCenterTop()
 {
     return zVEC3(
-        (mins[0] + maxs[0]) * 0.5f,  // Центр по X
-        maxs[1],                         // Верхняя граница по Y
-        (mins[2] + maxs[2]) * 0.5f   // Центр по Z
+        (mins[0] + maxs[0]) * 0.5f,  // Р¦РµРЅС‚СЂ РїРѕ X
+        maxs[1],                         // Р’РµСЂС…РЅСЏСЏ РіСЂР°РЅРёС†Р° РїРѕ Y
+        (mins[2] + maxs[2]) * 0.5f   // Р¦РµРЅС‚СЂ РїРѕ Z
     );
 }
 

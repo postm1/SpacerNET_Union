@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -80,9 +80,9 @@ namespace GOTHIC_ENGINE {
 	}
 
 
-	// Вычисляет три угла треугольника (в радианах) и сортирует их
+	// Р’С‹С‡РёСЃР»СЏРµС‚ С‚СЂРё СѓРіР»Р° С‚СЂРµСѓРіРѕР»СЊРЅРёРєР° (РІ СЂР°РґРёР°РЅР°С…) Рё СЃРѕСЂС‚РёСЂСѓРµС‚ РёС…
 	void ComputeAndSortAngles(const zVEC3& a, const zVEC3& b, const zVEC3& c, float angles[3]) {
-		// Для 3D треугольников
+		// Р”Р»СЏ 3D С‚СЂРµСѓРіРѕР»СЊРЅРёРєРѕРІ
 		const zVEC3 ab = b - a;
 		const zVEC3 ac = c - a;
 		const zVEC3 bc = c - b;
@@ -91,21 +91,21 @@ namespace GOTHIC_ENGINE {
 		const float len_ac = ac.Length();
 		const float len_bc = bc.Length();
 
-		// Угол при вершине A
+		// РЈРіРѕР» РїСЂРё РІРµСЂС€РёРЅРµ A
 		angles[0] = std::acos(ab.Dot(ac) / (len_ab * len_ac));
 
-		// Угол при вершине B
+		// РЈРіРѕР» РїСЂРё РІРµСЂС€РёРЅРµ B
 		angles[1] = std::acos((-ab).Dot(bc) / (len_ab * len_bc));
 
-		// Угол при вершине C
+		// РЈРіРѕР» РїСЂРё РІРµСЂС€РёРЅРµ C
 		angles[2] = std::acos(ac.Dot(bc) / (len_ac * len_bc));
 
 		//std::sort(angles, angles + 3);
 	}
 
-	// Сравнивает углы UV-треугольника (2D координаты)
+	// РЎСЂР°РІРЅРёРІР°РµС‚ СѓРіР»С‹ UV-С‚СЂРµСѓРіРѕР»СЊРЅРёРєР° (2D РєРѕРѕСЂРґРёРЅР°С‚С‹)
 	void ComputeAndSortUVAngles(const zVEC3& uv_a, const zVEC3& uv_b, const zVEC3& uv_c, float angles[3]) {
-		// Векторы в 2D (используем только u и v)
+		// Р’РµРєС‚РѕСЂС‹ РІ 2D (РёСЃРїРѕР»СЊР·СѓРµРј С‚РѕР»СЊРєРѕ u Рё v)
 		const float dx1 = uv_b[0] - uv_a[0];
 		const float dy1 = uv_b[1] - uv_a[1];
 		const float dx2 = uv_c[0] - uv_a[0];
@@ -113,12 +113,12 @@ namespace GOTHIC_ENGINE {
 		const float dx3 = uv_c[0] - uv_b[0];
 		const float dy3 = uv_c[1] - uv_b[1];
 
-		// Длины сторон
+		// Р”Р»РёРЅС‹ СЃС‚РѕСЂРѕРЅ
 		const float len1 = std::hypot(dx1, dy1);
 		const float len2 = std::hypot(dx2, dy2);
 		const float len3 = std::hypot(dx3, dy3);
 
-		// Углы через теорему косинусов
+		// РЈРіР»С‹ С‡РµСЂРµР· С‚РµРѕСЂРµРјСѓ РєРѕСЃРёРЅСѓСЃРѕРІ
 		angles[0] = std::acos((len1 * len1 + len2 * len2 - len3 * len3) / (2 * len1 * len2));
 		angles[1] = std::acos((len1 * len1 + len3 * len3 - len2 * len2) / (2 * len1 * len3));
 		angles[2] = std::acos((len2 * len2 + len3 * len3 - len1 * len1) / (2 * len2 * len3));
@@ -128,21 +128,21 @@ namespace GOTHIC_ENGINE {
 
 	bool CompareTriangleAngles(const zVEC3& v0, const zVEC3& v1, const zVEC3& v2,
 		const zVEC3& uv0, const zVEC3& uv1, const zVEC3& uv2,
-		float max_angle_diff = 0.1745f /* ~10 градусов */)
+		float max_angle_diff = 0.1745f /* ~10 РіСЂР°РґСѓСЃРѕРІ */)
 	{
 		float angles3d[3], anglesUV[3];
 
-		// Вычисляем и сортируем углы
+		// Р’С‹С‡РёСЃР»СЏРµРј Рё СЃРѕСЂС‚РёСЂСѓРµРј СѓРіР»С‹
 		ComputeAndSortAngles(v0, v1, v2, angles3d);
 		ComputeAndSortUVAngles(uv0, uv1, uv2, anglesUV);
 
-		// Сравниваем соответствующие углы
+		// РЎСЂР°РІРЅРёРІР°РµРј СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‰РёРµ СѓРіР»С‹
 		for (int i = 0; i < 3; ++i) {
 			if (std::fabs(angles3d[i] - anglesUV[i]) > max_angle_diff) {
 
 				//cmd << (std::fabs(angles3d[i] - anglesUV[i])) * DEGREE_LONG << endl;
 
-				return false; // Найдено сильное расхождение
+				return false; // РќР°Р№РґРµРЅРѕ СЃРёР»СЊРЅРѕРµ СЂР°СЃС…РѕР¶РґРµРЅРёРµ
 			}
 		}
 		return true;
@@ -191,29 +191,29 @@ namespace GOTHIC_ENGINE {
 		};
 
 
-		// Сортируем стороны по возрастанию
+		// РЎРѕСЂС‚РёСЂСѓРµРј СЃС‚РѕСЂРѕРЅС‹ РїРѕ РІРѕР·СЂР°СЃС‚Р°РЅРёСЋ
 		std::sort(sides3d, sides3d + 3);
 
-		// Сортируем стороны по возрастанию
+		// РЎРѕСЂС‚РёСЂСѓРµРј СЃС‚РѕСЂРѕРЅС‹ РїРѕ РІРѕР·СЂР°СЃС‚Р°РЅРёСЋ
 		std::sort(sidesUV, sidesUV + 3);
 
-		// Проверка на вырожденный треугольник по максимальной стороне
+		// РџСЂРѕРІРµСЂРєР° РЅР° РІС‹СЂРѕР¶РґРµРЅРЅС‹Р№ С‚СЂРµСѓРіРѕР»СЊРЅРёРє РїРѕ РјР°РєСЃРёРјР°Р»СЊРЅРѕР№ СЃС‚РѕСЂРѕРЅРµ
 		if (sides3d[2] < 1e-9f) return false;
 		if (sidesUV[2] < 1e-9f) return false;
 
 
-		// Нормализуем стороны относительно наибольшей
+		// РќРѕСЂРјР°Р»РёР·СѓРµРј СЃС‚РѕСЂРѕРЅС‹ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РЅР°РёР±РѕР»СЊС€РµР№
 		auto sidesRatio3d = zVEC3(
 			sides3d[0] / sides3d[2],
 			sides3d[1] / sides3d[2],
-			sides3d[2] / sides3d[2] // Всегда 1.0
+			sides3d[2] / sides3d[2] // Р’СЃРµРіРґР° 1.0
 		);
 
-		// Нормализуем стороны относительно наибольшей
+		// РќРѕСЂРјР°Р»РёР·СѓРµРј СЃС‚РѕСЂРѕРЅС‹ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РЅР°РёР±РѕР»СЊС€РµР№
 		auto sidesRatioUV = zVEC3(
 			sidesUV[0] / sidesUV[2],
 			sidesUV[1] / sidesUV[2],
-			sidesUV[2] / sidesUV[2] // Всегда 1.0
+			sidesUV[2] / sidesUV[2] // Р’СЃРµРіРґР° 1.0
 		);
 
 		const float threshold = 0.5f;
@@ -256,7 +256,7 @@ namespace GOTHIC_ENGINE {
 
 	bool MatManager::IsBadUV(zCPolygon* poly)
 	{
-		// 1. Получаем координаты
+		// 1. РџРѕР»СѓС‡Р°РµРј РєРѕРѕСЂРґРёРЅР°С‚С‹
 		zVEC3 v0 = poly->vertex[0]->position;
 		zVEC3 v1 = poly->vertex[1]->position;
 		zVEC3 v2 = poly->vertex[2]->position;
@@ -265,7 +265,7 @@ namespace GOTHIC_ENGINE {
 		zVEC3 uv1 = zVEC3(poly->feature[1]->texu, poly->feature[1]->texv, 0);
 		zVEC3 uv2 = zVEC3(poly->feature[2]->texu, poly->feature[2]->texv, 0);
 
-		// --- ПРОВЕРКА 1: Выход за границы (OOB) ---
+		// --- РџР РћР’Р•Р РљРђ 1: Р’С‹С…РѕРґ Р·Р° РіСЂР°РЅРёС†С‹ (OOB) ---
 		float maxUV = uvStruct.maxUVCoordinate;
 		if (std::fabs(uv0[0]) > maxUV || std::fabs(uv0[1]) > maxUV ||
 			std::fabs(uv1[0]) > maxUV || std::fabs(uv1[1]) > maxUV ||
@@ -274,7 +274,7 @@ namespace GOTHIC_ENGINE {
 			return true;
 		}
 
-		// --- ПРОВЕРКА 2: Абсолютная площадь UV
+		// --- РџР РћР’Р•Р РљРђ 2: РђР±СЃРѕР»СЋС‚РЅР°СЏ РїР»РѕС‰Р°РґСЊ UV
 		float u1 = uv1[0] - uv0[0], v1_uv = uv1[1] - uv0[1];
 		float u2 = uv2[0] - uv0[0], v2_uv = uv2[1] - uv0[1];
 		float areaUV = 0.5f * std::fabs(u1 * v2_uv - v1_uv * u2);
@@ -284,7 +284,7 @@ namespace GOTHIC_ENGINE {
 			return true;
 		}
 
-		// --- ПРОВЕРКА 3: Экстремальное растяжение (Stretch Ratio) ---
+		// --- РџР РћР’Р•Р РљРђ 3: Р­РєСЃС‚СЂРµРјР°Р»СЊРЅРѕРµ СЂР°СЃС‚СЏР¶РµРЅРёРµ (Stretch Ratio) ---
 		zVEC3 edge3d1 = v1 - v0;
 		zVEC3 edge3d2 = v2 - v0;
 
@@ -299,7 +299,7 @@ namespace GOTHIC_ENGINE {
 		float maxRatio = 0.0f;
 
 		for (int i = 0; i < 3; ++i) {
-			if (len3D[i] > 1e-4f) { // Защита от деления на ноль для микро-полигонов
+			if (len3D[i] > 1e-4f) { // Р—Р°С‰РёС‚Р° РѕС‚ РґРµР»РµРЅРёСЏ РЅР° РЅРѕР»СЊ РґР»СЏ РјРёРєСЂРѕ-РїРѕР»РёРіРѕРЅРѕРІ
 				float ratio = lenUV[i] / len3D[i];
 				if (ratio < minRatio) minRatio = ratio;
 				if (ratio > maxRatio) maxRatio = ratio;
@@ -312,7 +312,7 @@ namespace GOTHIC_ENGINE {
 			return true;
 		}
 
-		// --- ПРОВЕРКА 4: Искажение углов
+		// --- РџР РћР’Р•Р РљРђ 4: РСЃРєР°Р¶РµРЅРёРµ СѓРіР»РѕРІ
 		float angles3d[3], anglesUV[3];
 		ComputeAndSortAngles(v0, v1, v2, angles3d);
 		ComputeAndSortUVAngles(uv0, uv1, uv2, anglesUV);
@@ -320,7 +320,7 @@ namespace GOTHIC_ENGINE {
 		float max_angle_diff = Radian(uvStruct.distAngle);
 
 		for (int i = 0; i < 3; ++i) {
-			// Обязательная защита: если acos вернул NaN (из-за погрешностей float), пропускаем
+			// РћР±СЏР·Р°С‚РµР»СЊРЅР°СЏ Р·Р°С‰РёС‚Р°: РµСЃР»Рё acos РІРµСЂРЅСѓР» NaN (РёР·-Р·Р° РїРѕРіСЂРµС€РЅРѕСЃС‚РµР№ float), РїСЂРѕРїСѓСЃРєР°РµРј
 			if (std::isnan(angles3d[i]) || std::isnan(anglesUV[i])) continue;
 
 			if (std::fabs(angles3d[i] - anglesUV[i]) > max_angle_diff) {

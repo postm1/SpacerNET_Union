@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 
 // User API for zMAT4
 // Add your methods here
@@ -11,12 +11,12 @@ int IsUpper3x3Orthonormal(void) const;
 
 void PostScaleNew(float scaleFactor) {
     zMAT4 scaleMatrix;
-    scaleMatrix.MakeIdentity(); // Начинаем с единичной матрицы
-    scaleMatrix[0][0] = scaleFactor; // Масштабирование по X
-    scaleMatrix[1][1] = scaleFactor; // Масштабирование по Y
-    scaleMatrix[2][2] = scaleFactor; // Масштабирование по Z
+    scaleMatrix.MakeIdentity(); // РќР°С‡РёРЅР°РµРј СЃ РµРґРёРЅРёС‡РЅРѕР№ РјР°С‚СЂРёС†С‹
+    scaleMatrix[0][0] = scaleFactor; // РњР°СЃС€С‚Р°Р±РёСЂРѕРІР°РЅРёРµ РїРѕ X
+    scaleMatrix[1][1] = scaleFactor; // РњР°СЃС€С‚Р°Р±РёСЂРѕРІР°РЅРёРµ РїРѕ Y
+    scaleMatrix[2][2] = scaleFactor; // РњР°СЃС€С‚Р°Р±РёСЂРѕРІР°РЅРёРµ РїРѕ Z
 
-    // Умножаем текущую матрицу на матрицу масштабирования
+    // РЈРјРЅРѕР¶Р°РµРј С‚РµРєСѓС‰СѓСЋ РјР°С‚СЂРёС†Сѓ РЅР° РјР°С‚СЂРёС†Сѓ РјР°СЃС€С‚Р°Р±РёСЂРѕРІР°РЅРёСЏ
     *this = *this * scaleMatrix;
 }
 

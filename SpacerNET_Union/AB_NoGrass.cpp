@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+ï»¿// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -13,7 +13,7 @@ namespace GOTHIC_ENGINE {
 			return;
 		}
 
-		//if we don’t hide anything, then we don’t do anything.
+		//if we donâ€™t hide anything, then we donâ€™t do anything.
 		if (percentGrass == 0 && percentBush == 0)
 		{
 			return;

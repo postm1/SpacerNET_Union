@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -45,20 +45,20 @@ namespace GOTHIC_ENGINE {
 				*/
 
 			/*
-				// Загружаем только x,y,z, игнорируя w компонент
+				// Р—Р°РіСЂСѓР¶Р°РµРј С‚РѕР»СЊРєРѕ x,y,z, РёРіРЅРѕСЂРёСЂСѓСЏ w РєРѕРјРїРѕРЅРµРЅС‚
 			__m128 vec = _mm_set_ps(0.0f, p.n[VZ], p.n[VY], p.n[VX]);
 
 			const __m128 grid_inv = _mm_set1_ps(1.0f / HASH_GRID_SIZE);
 			__m128 scaled = _mm_mul_ps(vec, grid_inv);
 
-			// Явное округление к ближайшему целому (как std::roundf)
+			// РЇРІРЅРѕРµ РѕРєСЂСѓРіР»РµРЅРёРµ Рє Р±Р»РёР¶Р°Р№С€РµРјСѓ С†РµР»РѕРјСѓ (РєР°Рє std::roundf)
 			scaled = _mm_add_ps(scaled, _mm_set1_ps(0.5f));
 			scaled = _mm_sub_ps(scaled, _mm_and_ps(_mm_cmplt_ps(scaled, _mm_setzero_ps()), _mm_set1_ps(1.0f)));
 
 			__m128i rounded = _mm_cvtps_epi32(scaled);
 
-			// Сохраняем результаты
-			int32_t coords[4];  // alignas не нужен для _mm_storeu_si128
+			// РЎРѕС…СЂР°РЅСЏРµРј СЂРµР·СѓР»СЊС‚Р°С‚С‹
+			int32_t coords[4];  // alignas РЅРµ РЅСѓР¶РµРЅ РґР»СЏ _mm_storeu_si128
 			_mm_storeu_si128(reinterpret_cast<__m128i*>(coords), rounded);
 
 			return (coords[0] * 73856093) ^

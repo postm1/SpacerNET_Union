@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union HEADER file
 
 //#include <dinput.h>
@@ -37,11 +37,11 @@ namespace GOTHIC_ENGINE {
 	// sorting stuff
 	#define d(i) (((char *)data)+(i)*size)
 
-	#define PixelToVirtualX(pView, value) pView->anx(value) // по оси Х
-	#define PixelToVirtualY(pView, value) pView->any(value) // по оси У
+	#define PixelToVirtualX(pView, value) pView->anx(value) // РїРѕ РѕСЃРё РҐ
+	#define PixelToVirtualY(pView, value) pView->any(value) // РїРѕ РѕСЃРё РЈ
 
-	#define VirtualToPixelX(pView, value) pView->nax(value) // по оси Х
-	#define VirtualToPixelY(pView, value) pView->nay(value) // по оси У
+	#define VirtualToPixelX(pView, value) pView->nax(value) // РїРѕ РѕСЃРё РҐ
+	#define VirtualToPixelY(pView, value) pView->nay(value) // РїРѕ РѕСЃРё РЈ
 
 		// screen
 	#define zAnx(a) screen->anx(a)

@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+ï»¿// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -38,7 +38,7 @@ namespace GOTHIC_ENGINE {
 
 	bool CompareElements(const ErrorReportEntry* elem1, const ErrorReportEntry* elem2) {
 
-		// Ñðàâíèâàåì çíà÷åíèÿ enum
+		// Ð¡Ñ€Ð°Ð²Ð½Ð¸Ð²Ð°ÐµÐ¼ Ð·Ð½Ð°Ñ‡ÐµÐ½Ð¸Ñ enum
 		return elem1->problemType < elem2->problemType;
 	}
 

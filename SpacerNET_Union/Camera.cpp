@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -10,7 +10,7 @@ namespace GOTHIC_ENGINE {
 		float pitch;
 		// mouse coordinates on the last frame
 		POINT mousePrev;
-		// спрятан ли курсор
+		// СЃРїСЂСЏС‚Р°РЅ Р»Рё РєСѓСЂСЃРѕСЂ
 		bool hideCursor;
 
 		float lastFrameTime;
@@ -31,7 +31,7 @@ namespace GOTHIC_ENGINE {
 	} camMov;
 
 
-	// The mouse may go beyond the “border” of the screen, so we place it in the center if necessary
+	// The mouse may go beyond the вЂњborderвЂќ of the screen, so we place it in the center if necessary
 	bool IsSetMouseCenter(POINT& mouse)
 	{
 		bool flag = false;
@@ -250,7 +250,7 @@ if (KeyClick(MOUSE_WHEELDOWN))
 
 
 		float rotSpeed = (float)(theApp.options.GetIntVal("camRotSpeed")) / 100; // *currentFrameTime;
-		// углы поворота
+		// СѓРіР»С‹ РїРѕРІРѕСЂРѕС‚Р°
 		// += 1.0f * time_corr - friction_rot * rotSpeed * time_corr;
 
 

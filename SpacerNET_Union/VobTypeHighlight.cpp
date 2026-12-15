@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -49,7 +49,7 @@ namespace GOTHIC_ENGINE {
 
 			if (auto pVisual = pVob->GetVisual()) {
 				std::string visualName = pVisual->GetVisualName().ToChar();
-				// Приводим к верхнему регистру один раз при построении кэша
+				// РџСЂРёРІРѕРґРёРј Рє РІРµСЂС…РЅРµРјСѓ СЂРµРіРёСЃС‚СЂСѓ РѕРґРёРЅ СЂР°Р· РїСЂРё РїРѕСЃС‚СЂРѕРµРЅРёРё РєСЌС€Р°
 				//std::transform(visualName.begin(), visualName.end(), visualName.begin(), ::toupper);
 				vobVisualCache[pVob] = visualName;
 			}

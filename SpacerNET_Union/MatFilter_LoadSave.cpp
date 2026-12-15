@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+ï»¿// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -101,9 +101,9 @@ namespace GOTHIC_ENGINE {
 			CreateDirectory("_work\\tools\\data\\spacernet_backups", NULL);
 
 
-			// âðåìåííûé ôàéë
+			// Ð²Ñ€ÐµÐ¼ÐµÐ½Ð½Ñ‹Ð¹ Ñ„Ð°Ð¹Ð»
 			zSTRING fileNameTempWork = Z matFilterList.GetSafe(index)->name + MATLIBFILE_EXT + "_spacernet";
-			//ðåàëüíûé ôàéë
+			//Ñ€ÐµÐ°Ð»ÑŒÐ½Ñ‹Ð¹ Ñ„Ð°Ð¹Ð»
 			zSTRING realFileName = Z matFilterList.GetSafe(index)->name + MATLIBFILE_EXT;
 
 
@@ -112,7 +112,7 @@ namespace GOTHIC_ENGINE {
 
 			zSTRING matfilenameBackup = "spacernet_backups/" + realFileName;
 
-			// âðåìåííûé ôàéë
+			// Ð²Ñ€ÐµÐ¼ÐµÐ½Ð½Ñ‹Ð¹ Ñ„Ð°Ð¹Ð»
 			zFILE* fileTempWork = zfactory->CreateZFile(fileNameTempWork);
 			// creating a copy of the PML file for the first time
 			zFILE* fileBackup = zfactory->CreateZFile(matfilenameBackup);
@@ -253,7 +253,7 @@ namespace GOTHIC_ENGINE {
 							curConvertCount = convertNumList;
 						}
 
-						//cmd << "Êîíâåðòàöèÿ TGA òåêñòóð: " << Z curConvertCount << "/" << Z convertNumList << " " << mat->texture->GetObjectName() << endl;
+						//cmd << "ÐšÐ¾Ð½Ð²ÐµÑ€Ñ‚Ð°Ñ†Ð¸Ñ TGA Ñ‚ÐµÐºÑÑ‚ÑƒÑ€: " << Z curConvertCount << "/" << Z convertNumList << " " << mat->texture->GetObjectName() << endl;
 
 						
 
@@ -370,7 +370,7 @@ namespace GOTHIC_ENGINE {
 		zFILE* f = zfactory->CreateZFile(MATLIB_FILENAME);
 		zFILE* fileBackup = zfactory->CreateZFile(MATLIB_FILENAME_BACKUP);
 
-		// äåëàåò êîïèþ ôàéëà MATLIB_FILENAME
+		// Ð´ÐµÐ»Ð°ÐµÑ‚ ÐºÐ¾Ð¿Ð¸ÑŽ Ñ„Ð°Ð¹Ð»Ð° MATLIB_FILENAME
 		if (!fileBackup->Exists() && f->Exists())
 		{
 			zFILE_FILE backupfile(MATLIB_FILENAME_BACKUP);

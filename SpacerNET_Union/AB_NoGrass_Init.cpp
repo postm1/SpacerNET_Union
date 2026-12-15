@@ -1,4 +1,4 @@
-// Supported with union (c) 2020 Union team
+п»ї// Supported with union (c) 2020 Union team
 // Union SOURCE file
 
 namespace GOTHIC_ENGINE {
@@ -49,7 +49,7 @@ namespace GOTHIC_ENGINE {
 	void AB_NoGrass::Init()
 	{
 
-		// список вобов, которые будем скрывать
+		// СЃРїРёСЃРѕРє РІРѕР±РѕРІ, РєРѕС‚РѕСЂС‹Рµ Р±СѓРґРµРј СЃРєСЂС‹РІР°С‚СЊ
 		grassList.Insert("NW_NATURE_GRASSGROUP_01.3DS");
 		grassList.Insert("NW_NATURE_GRASSGROUP_02.3DS");
 
@@ -70,9 +70,9 @@ namespace GOTHIC_ENGINE {
 		grassList.Insert("NW_NATURE_FARN_102P.3DS");
 		grassList.Insert("NW_NATURE_FARNTEPPICH_612P.3DS");
 		grassList.Insert("OW_NATURE_BUSH_BIG_01.3DS");
-		grassList.Insert("OW_NATURE_BUSH_02.3DS"); // да, это тоже трава, название такое
-		grassList.Insert("OW_NATURE_BUSH_03.3DS"); // да, это тоже трава, название такое
-		grassList.Insert("OZ_ON_CANYONPLANT_BUSHES_03_168P.3DS"); // да, это тоже трава, название такое
+		grassList.Insert("OW_NATURE_BUSH_02.3DS"); // РґР°, СЌС‚Рѕ С‚РѕР¶Рµ С‚СЂР°РІР°, РЅР°Р·РІР°РЅРёРµ С‚Р°РєРѕРµ
+		grassList.Insert("OW_NATURE_BUSH_03.3DS"); // РґР°, СЌС‚Рѕ С‚РѕР¶Рµ С‚СЂР°РІР°, РЅР°Р·РІР°РЅРёРµ С‚Р°РєРѕРµ
+		grassList.Insert("OZ_ON_CANYONPLANT_BUSHES_03_168P.3DS"); // РґР°, СЌС‚Рѕ С‚РѕР¶Рµ С‚СЂР°РІР°, РЅР°Р·РІР°РЅРёРµ С‚Р°РєРѕРµ
 
 
 		grassList.Insert("NW_CAVE_PLANTS_01.3DS");
