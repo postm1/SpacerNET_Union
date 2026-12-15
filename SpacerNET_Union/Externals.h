@@ -72,6 +72,7 @@ namespace GOTHIC_ENGINE {
 		extern void HandleInsertVobCopy(zCVob* pickedVob); \
 		extern bool CanChangeVobParent(zCVob* vob, zCVob* newParent); \
 		extern void HandleParentChange(zCVob* vob, zCVob* newParent, bool selectVob = true); \
+		extern void GetChildrenUpdateParent(zCTree<zCVob>* node); \
 		extern void CALL_OnCreateVob(zCVob* pVob); \
 		extern void CALL_OnDeleteVob(zCVob* pVob); \
 		extern void CALL_OnApplyDataToVob(zCVob* pVob); \

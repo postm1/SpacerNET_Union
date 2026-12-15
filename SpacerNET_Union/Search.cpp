@@ -1,4 +1,4 @@
-
+﻿
 
 // Supported with union (c) 2020 Union team
 // Union SOURCE file
@@ -190,6 +190,96 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 	zCArray<zCVob*> resultFound;
 	zCVob* currentConvertVob = NULL;
+	zCVob* currentConvertNewVob = NULL;
+
+	// Split an ASCII_PROPS dump into lines ('\r' is dropped)
+	static void SplitArchiveLines(const std::string& buf, std::vector<std::string>& lines)
+	{
+		lines.clear();
+		std::string line;
+
+		for (size_t i = 0; i < buf.size(); i++)
+		{
+			if (buf[i] == '\n')
+			{
+				lines.push_back(line);
+				line.clear();
+			}
+			else if (buf[i] != '\r')
+			{
+				line += buf[i];
+			}
+		}
+
+		if (!line.empty())
+		{
+			lines.push_back(line);
+		}
+	}
+
+	// Property line format: "<indent>name=type:value"
+	// Returns false for structural lines (chunk headers, group markers, etc.)
+	static bool ParseArchivePropLine(const std::string& line, std::string& name, size_t& valueStart)
+	{
+		if (line.empty() || line[0] == '[')
+		{
+			return false;
+		}
+
+		size_t eq = line.find('=');
+		if (eq == std::string::npos)
+		{
+			return false;
+		}
+
+		size_t colon = line.find(':', eq);
+		if (colon == std::string::npos)
+		{
+			return false;
+		}
+
+		std::string type = line.substr(eq + 1, colon - eq - 1);
+		if (type == "groupBegin" || type == "groupEnd")
+		{
+			return false;
+		}
+
+		name = line.substr(0, eq);
+
+		// drop leading indent
+		size_t start = name.find_first_not_of(" \t");
+		if (start == std::string::npos)
+		{
+			return false;
+		}
+
+		name = name.substr(start);
+		valueStart = colon + 1;
+
+		return true;
+	}
+
+	// Fill name -> value map from a dump; the first occurrence of a name wins
+	static void BuildArchiveValueMap(const std::vector<std::string>& lines, std::map<std::string, std::string>& values)
+	{
+		values.clear();
+
+		for (size_t i = 0; i < lines.size(); i++)
+		{
+			std::string name;
+			size_t valueStart = 0;
+
+			if (!ParseArchivePropLine(lines[i], name, valueStart))
+			{
+				continue;
+			}
+
+			if (values.find(name) == values.end())
+			{
+				values[name] = lines[i].substr(valueStart);
+			}
+		}
+	}
 
 
 
@@ -487,16 +577,76 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 	void SpacerApp::SearchDoConvert(CString prop)
 	{
+		currentConvertNewVob = NULL;
 
-		//cmd << prop << endl;
+		// целевой класс не выбран -> конвертировать некуда
+		if (!search.cur_vob_convert)
+		{
+			return;
+		}
 
-		zCBuffer zbuf(prop.ToChar(), prop.Length());
+		zCClassDef* targetClass = search.cur_vob_convert->GetClassDef();
+		if (!targetClass || targetClass->IsAbstractClass())
+		{
+			return;
+		}
+
+		zCVob* newVob = (zCVob*)zCObject::CreateNewInstance(targetClass->GetClassName_());
+		if (!newVob)
+		{
+			return;
+		}
+
+		// дамп свойств новой вобы (структура целевого класса)
+		zCArchiver* archW = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
+		archW->SetStringEOL(zSTRING("\n"));
+		archW->WriteObject(newVob);
+		zSTRING newBuf;
+		archW->GetBufferString(newBuf);
+		archW->Close();
+		zRELEASE(archW);
+
+		std::vector<std::string> newLines;
+		SplitArchiveLines(newBuf.ToChar(), newLines);
+
+		// значения из дампа старой вобы (с оверрайдами из интерфейса)
+		std::vector<std::string> oldLines;
+		SplitArchiveLines(prop.ToChar(), oldLines);
+
+		std::map<std::string, std::string> oldValues;
+		BuildArchiveValueMap(oldLines, oldValues);
+
+		// перенос значений по именам в структуру целевого класса
+		std::string result;
+
+		for (size_t i = 0; i < newLines.size(); i++)
+		{
+			std::string line = newLines[i];
+			std::string name;
+			size_t valueStart = 0;
+
+			if (ParseArchivePropLine(line, name, valueStart))
+			{
+				auto it = oldValues.find(name);
+
+				if (it != oldValues.end())
+				{
+					line = line.substr(0, valueStart) + it->second;
+				}
+			}
+
+			result += line + "\n";
+		}
+
+		zCBuffer zbuf((void*)result.c_str(), (unsigned long)result.length());
 
 		zCArchiver* arch = zarcFactory->CreateArchiverRead(&zbuf, 0);
 		arch->SetStringEOL(zSTRING("\n"));
-		arch->ReadObject(currentConvertVob);
+		arch->ReadObject(newVob);
 		arch->Close();
 		zRELEASE(arch);
+
+		currentConvertNewVob = newVob; // ref создания; мир возьмёт свой
 	}
 
 	bool SpacerApp::SearchHandleConvert(zCVob*& vob)
@@ -504,7 +654,6 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		static auto convert = (compareVobs)GetProcAddress(theApp.module, "ConvertVobs");
 
 		if (!vob) return false;
-
 
 		zCArchiver* arch = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
 		arch->SetStringEOL(zSTRING("\n"));
@@ -518,10 +667,89 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		zRELEASE(arch);
 
 		currentConvertVob = vob;
+		currentConvertNewVob = NULL;
 
+		// интерфейс применит оверрайды и вернёт результат
+		// через Extern_AddConvertVob -> SearchDoConvert
+		convert();
 
-		return convert();
+		bool result = false;
 
+		if (currentConvertNewVob)
+		{
+			ExchangeConvertVobs(vob, currentConvertNewVob);
+			zRELEASE(currentConvertNewVob);
+			result = true;
+		}
+
+		currentConvertVob = NULL;
+
+		return result;
+	}
+
+	// Меняет вобу на newVob в дереве мира: тот же родитель,
+	// дети, trafo и коллизии переходят новой вобе
+	void SpacerApp::ExchangeConvertVobs(zCVob* vob, zCVob* newVob)
+	{
+		if (!vob || !newVob || !vob->globalVobTreeNode)
+		{
+			return;
+		}
+
+		zCWorld* wld = vob->GetHomeWorld();
+		if (!wld)
+		{
+			return;
+		}
+
+		zCTree<zCVob>* parentNode = vob->globalVobTreeNode->GetParent();
+
+		theApp.SetChangesWereMade(true);
+
+		// вставляем новую вобу на место старой
+		if (parentNode)
+		{
+			wld->AddVobAsChild(newVob, parentNode);
+		}
+		else
+		{
+			wld->AddVob(newVob);
+		}
+
+		if (!newVob->globalVobTreeNode)
+		{
+			return; // не вставилась; старая воба остаётся
+		}
+
+		// OnCreateVob (UI-дерево, restorator, события) уже вызван хуком
+		// zCBspTree::AddVob при AddVobAsChild/AddVob — повторно не вызываем
+
+		// переносим детей из старой вобы в новую (движок + синхронизация UI)
+		static auto updateParentRemoveNode = (updateParentVobRemoveNode)GetProcAddress(theApp.module, "UpdateParentRemoveNode");
+
+		zCTree<zCVob>* iNode = vob->globalVobTreeNode->GetFirstChild();
+		while (iNode)
+		{
+			zCTree<zCVob>* nextNode = iNode->GetNextChild();
+			zCVob* childVob = iNode->GetData();
+
+			if (childVob)
+			{
+				wld->MoveVobSubtreeTo(childVob, newVob->globalVobTreeNode);
+
+				if (updateParentRemoveNode)
+				{
+					updateParentRemoveNode((uint)childVob);
+				}
+
+				GetChildrenUpdateParent(childVob->globalVobTreeNode);
+			}
+
+			iNode = nextNode;
+		}
+
+		// удаляем старую вобу (уже без детей)
+		RemoveVob(vob, false);
 	}
 
 	static int Compare_VobNames(const void *arg1, const void *arg2)
@@ -642,7 +870,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 			
 
-			// ����� ������ ����
+			// поиск дублей имен
 			if (matchNames)
 			{
 				
@@ -897,14 +1125,19 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		//convert
 		if (searchType == SearchVobType::Convert)
 		{
+			theApp.SetSelectedVob(NULL);
 
-		
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
 				zCVob* vob = resultFound[i];
 
 				if (vob && arr.SearchEqual((uint)vob) == Invalid)
 				{
+					if (dynamic_cast<zCZone*>(vob))
+					{
+						continue;
+					}
+
 					if (radius != -1 && camPos.Distance(vob->GetPositionWorld()) > radius)
 					{
 						continue;
@@ -921,8 +1154,6 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 				}
 
 			}
-
-	
 
 			//cmd << "Replace vobs: " << A resultCount << endl;
 		}
@@ -987,7 +1218,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			}
 
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
-			//MessageBox(0, "�����: " + A resultFound.GetNum(), 0, 0);
+			//MessageBox(0, "Замен: " + A resultFound.GetNum(), 0, 0);
 		}
 
 

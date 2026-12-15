@@ -507,6 +507,8 @@ namespace GOTHIC_ENGINE {
 
 		bool SearchHandleConvert(zCVob *& vob);
 
+		void ExchangeConvertVobs(zCVob* vob, zCVob* newVob);
+
 		int SearchFillVobClass(bool derived, bool hasChildren, int type, int selectedCount, int onlyVisualOrName, int matchNames, int searchOCItem, int radius);
 
 		void GetAllPfx();
