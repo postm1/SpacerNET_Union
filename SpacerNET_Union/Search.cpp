@@ -18,6 +18,11 @@ namespace GOTHIC_ENGINE {
 	std::map<CString, SearchVobEntry> searchEntries;
 	bool regExOn = false;
 
+	// счётчик отладочных логов конвертации: подробно логируем первые N вобов,
+	// остальные только суммарно (иначе консоль захлебывается)
+	int convertDbgCount = 0;
+	const int CONVERT_DBG_LIMIT = 3;
+
 	void SpacerApp::SearchSelectVob(zCVob* pickedVob)
 	{
 		if (!pickedVob || dynamic_cast<zCVobLevelCompo*>(pickedVob))
@@ -46,6 +51,7 @@ namespace GOTHIC_ENGINE {
 
 	void SpacerApp::SearchFillVobClass(CString vobClass, bool isNewType)
 	{
+		bool debug = false; // отладочный вывод в консоль
 
 		if (isNewType)
 		{
@@ -56,7 +62,18 @@ namespace GOTHIC_ENGINE {
 			}
 
 			search.cur_vob_convert = (zCVob*)zCObject::CreateNewInstance(vobClass);
-			SearchSelectVob(search.cur_vob_convert);
+
+			if (debug)
+				cmd << "[CONVERT] SearchFillVobClass: set target class='" << vobClass.ToChar()
+					<< "' cur_vob_convert=" << (int)search.cur_vob_convert << endl;
+
+			// важно: SearchSelectVob(NULL) обнуляет и search.cur_vob, и
+			// search.cur_vob_convert — при пустом/несоздаваемом классе не вызываем его,
+			// иначе уничтожается исходный класс поиска
+			if (search.cur_vob_convert)
+				SearchSelectVob(search.cur_vob_convert);
+			else
+				Stack_PushString("");
 		}
 		else
 		{
@@ -66,7 +83,15 @@ namespace GOTHIC_ENGINE {
 			}
 
 			search.cur_vob = (zCVob*)zCObject::CreateNewInstance(vobClass);
-			SearchSelectVob(search.cur_vob);
+
+			if (debug)
+				cmd << "[CONVERT] SearchFillVobClass: set source class='" << vobClass.ToChar()
+					<< "' cur_vob=" << (int)search.cur_vob << endl;
+
+			if (search.cur_vob)
+				SearchSelectVob(search.cur_vob);
+			else
+				Stack_PushString("");
 		}
 
 
@@ -579,23 +604,45 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 	{
 		currentConvertNewVob = NULL;
 
+		bool debug = false; // отладочный вывод в консоль
+		const bool dbg = debug && convertDbgCount < CONVERT_DBG_LIMIT;
+		convertDbgCount++;
+
+		if (dbg)
+			cmd << "[CONVERT] SearchDoConvert: enter. cur_vob_convert=" << (int)search.cur_vob_convert
+				<< " prop.len=" << prop.Length() << endl;
+
 		// целевой класс не выбран -> конвертировать некуда
 		if (!search.cur_vob_convert)
 		{
+			if (dbg)
+				cmd << "[CONVERT] SearchDoConvert: EXIT - cur_vob_convert == NULL (целевой класс не выбран)" << endl;
 			return;
 		}
 
 		zCClassDef* targetClass = search.cur_vob_convert->GetClassDef();
 		if (!targetClass || targetClass->IsAbstractClass())
 		{
+			if (dbg)
+			{
+				cmd << "[CONVERT] SearchDoConvert: EXIT - targetClass=" << (int)targetClass;
+				if (targetClass) cmd << " abstract=" << (int)targetClass->IsAbstractClass();
+				cmd << endl;
+			}
 			return;
 		}
 
 		zCVob* newVob = (zCVob*)zCObject::CreateNewInstance(targetClass->GetClassName_());
 		if (!newVob)
 		{
+			if (dbg)
+				cmd << "[CONVERT] SearchDoConvert: EXIT - CreateNewInstance(" << targetClass->GetClassName_().ToChar() << ") == NULL" << endl;
 			return;
 		}
+
+		if (dbg)
+			cmd << "[CONVERT] SearchDoConvert: target=" << targetClass->GetClassName_().ToChar()
+				<< " newVob=" << (int)newVob << endl;
 
 		// дамп свойств новой вобы (структура целевого класса)
 		zCArchiver* archW = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
@@ -638,6 +685,10 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			result += line + "\n";
 		}
 
+		if (dbg)
+			cmd << "[CONVERT] SearchDoConvert: transfer oldValues=" << (int)oldValues.size()
+				<< " newLines=" << (int)newLines.size() << " result.len=" << (int)result.length() << endl;
+
 		zCBuffer zbuf((void*)result.c_str(), (unsigned long)result.length());
 
 		zCArchiver* arch = zarcFactory->CreateArchiverRead(&zbuf, 0);
@@ -647,6 +698,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		zRELEASE(arch);
 
 		currentConvertNewVob = newVob; // ref создания; мир возьмёт свой
+
+		if (dbg)
+			cmd << "[CONVERT] SearchDoConvert: DONE currentConvertNewVob=" << (int)currentConvertNewVob << endl;
 	}
 
 	bool SpacerApp::SearchHandleConvert(zCVob*& vob)
@@ -654,6 +708,13 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		static auto convert = (compareVobs)GetProcAddress(theApp.module, "ConvertVobs");
 
 		if (!vob) return false;
+
+		bool debug = false; // отладочный вывод в консоль
+		const bool dbg = debug && convertDbgCount < CONVERT_DBG_LIMIT;
+
+		if (dbg)
+			cmd << "[CONVERT] SearchHandleConvert: vob=" << (int)vob
+				<< " class=" << vob->_GetClassDef()->GetClassName_().ToChar() << endl;
 
 		zCArchiver* arch = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
 		arch->SetStringEOL(zSTRING("\n"));
@@ -671,9 +732,15 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		// интерфейс применит оверрайды и вернёт результат
 		// через Extern_AddConvertVob -> SearchDoConvert
+		if (dbg)
+			cmd << "[CONVERT] SearchHandleConvert: ConvertVobs ptr=" << (int)convert << endl;
 		convert();
 
 		bool result = false;
+
+		if (dbg)
+			cmd << "[CONVERT] SearchHandleConvert: after convert() currentConvertNewVob="
+				<< (int)currentConvertNewVob << endl;
 
 		if (currentConvertNewVob)
 		{
@@ -683,6 +750,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		}
 
 		currentConvertVob = NULL;
+
+		if (dbg)
+			cmd << "[CONVERT] SearchHandleConvert: result=" << (int)result << endl;
 
 		return result;
 	}
@@ -797,7 +867,10 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		if (!curTempVob)
 		{
-			//cmd << "can't search" << endl;
+			bool debug = false; // отладочный вывод в консоль
+
+			if (debug)
+				cmd << "[CONVERT] SearchFillVobClass(search): EXIT - search.cur_vob == NULL (исходный класс не задан)" << endl;
 			return 0;
 		}
 
@@ -1125,7 +1198,16 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		//convert
 		if (searchType == SearchVobType::Convert)
 		{
+			bool debug = false; // отладочный вывод в консоль
+
 			theApp.SetSelectedVob(NULL);
+
+			convertDbgCount = 0;
+
+			if (debug)
+				cmd << "[CONVERT] SearchFillVobClass: Convert branch, resultFound="
+					<< resultFound.GetNum() << " selectedCount=" << selectedCount
+					<< " cur_vob_convert=" << (int)search.cur_vob_convert << endl;
 
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
@@ -1155,7 +1237,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 			}
 
-			//cmd << "Replace vobs: " << A resultCount << endl;
+			if (debug)
+				cmd << "[CONVERT] SearchFillVobClass: Convert done, resultCount=" << resultCount << endl;
 		}
 
 
