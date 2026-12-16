@@ -104,10 +104,13 @@ namespace GOTHIC_ENGINE {
 		if (pickMenuHoverVob)
 		{
 			if (pickMenuHoverVob->CastTo<zCVobLight>()
-				|| pickMenuHoverVob->CastTo<zCVobSound>())
+				|| pickMenuHoverVob->CastTo<zCVobSound>()
+				|| pickMenuHoverVob->CastTo<zCVobWaypoint>()
+				|| pickMenuHoverVob->CastTo<zCVobSpot>())
 			{
-				// the light/sound bbox is the huge radius - draw a small
-				// manual box around its center so the highlight is visible
+				// the light/sound/wp/fp bbox is the huge radius (or none) -
+				// draw a small manual box around its center so the
+				// highlight is visible; wp/fp share the light box
 				zVEC3 center = pickMenuHoverVob->GetPositionWorld();
 				zTBBox3D box;
 

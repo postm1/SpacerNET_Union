@@ -2306,7 +2306,8 @@ namespace GOTHIC_ENGINE {
 				break;
 
 			// same ignores as the nearest-hit loop of PickVobNew, plus the
-			// non-scene classes (lights/sounds/waypoints/spots are helpers)
+			// non-scene classes (lights/sounds are helpers collected by
+			// radius; waypoints/spots are pickable point vobs now)
 			bool candidate = !(vob == ogame->GetCamera()->connectedVob
 				|| vob == camVob
 				|| vob == pfxManager.testVob
@@ -2317,8 +2318,6 @@ namespace GOTHIC_ENGINE {
 				|| vob == floorVob
 				|| vob == GetSelectedVob()
 				|| IsSpacerVob(vob)
-				|| vob->CastTo<zCVobWaypoint>()
-				|| vob->CastTo<zCVobSpot>()
 				|| vob->CastTo<zCVobSound>()
 				|| vob->CastTo<zCVobLight>()
 				|| vob->CastTo<zCVobLevelCompo>()
@@ -2355,10 +2354,21 @@ namespace GOTHIC_ENGINE {
 		// mesh hit rule: if the ray hit real geometry the aim is
 		// unambiguous - take the nearest mesh hit, select it directly, no
 		// menu - unless hidden (showVisual=0) real-mesh vobs share the ray:
-		// they join the candidates and the menu lets the user choose
+		// they join the candidates and the menu lets the user choose.
+		// Exception: WP/FP point vobs in the candidates - the user picks
+		// among the overlapping points via the menu, no direct pick
 		bool meshHit = !candidates.empty();
+		bool hasWpFp = false;
 
-		if (meshHit)
+		for (size_t i = 0; i < candidates.size(); i++)
+			if (candidates[i]->CastTo<zCVobWaypoint>()
+				|| candidates[i]->CastTo<zCVobSpot>())
+			{
+				hasWpFp = true;
+				break;
+			}
+
+		if (meshHit && !hasWpFp)
 		{
 			std::vector<zCVob*> hiddenMesh;
 
@@ -2442,6 +2452,7 @@ namespace GOTHIC_ENGINE {
 		// only qualify via the chain above (the ray must hit them).
 		const float LIGHT_RAY_SIZE = 50.0f;
 		const float PFX_RAY_SIZE = 50.0f;
+		const float WP_FP_RAY_SIZE = 30.0f;
 
 		for (int i = 0; i < wld->traceRayVobList.GetNum(); i++)
 		{
@@ -2475,11 +2486,37 @@ namespace GOTHIC_ENGINE {
 			if (wallDist >= 0 && (vob->GetPositionWorld() - ray00).Length() > wallDist)
 				continue;
 
+			// dup check for every branch below: the engine collection can
+			// hold the same vob more than once (bbox spans BSP leaves)
+			bool dup = false;
+
+			for (size_t k = 0; k < candidates.size(); k++)
+				if (candidates[k] == vob)
+				{
+					dup = true;
+					break;
+				}
+
+			if (dup)
+				continue;
+
 			// light: collected by radius (small sphere around the center) -
 			// lights have no visual and their bbox is the huge light radius
 			if (vob->CastTo<zCVobLight>())
 			{
 				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, LIGHT_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
+			// waypoint / freepoint (WP/FP): point vobs that can nearly
+			// coincide - collect every one within 30 of the ray so the menu
+			// lets the user pick among the overlapping points (they have no
+			// visual, so the no-visual skip below would drop them)
+			if (vob->CastTo<zCVobWaypoint>() || vob->CastTo<zCVobSpot>())
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, WP_FP_RAY_SIZE) != NULL)
 					candidates.push_back(vob);
 
 				continue;
@@ -2508,18 +2545,6 @@ namespace GOTHIC_ENGINE {
 			if (vob->GetShowVisual() && !vob->CastTo<zCVobAnimate>())
 				continue;
 
-			bool dup = false;
-
-			for (size_t k = 0; k < candidates.size(); k++)
-				if (candidates[k] == vob)
-				{
-					dup = true;
-					break;
-				}
-
-			if (dup)
-				continue;
-
 			// everything else: real bbox-ray intersection test (the engine
 			// collection is loose - vobs beside the ray can be in the list);
 			// the interval must fall inside the ray segment (t in [0..1])
@@ -2532,14 +2557,17 @@ namespace GOTHIC_ENGINE {
 			}
 		}
 
-		// animate vobs, lights and sounds: the tracer's leaf collection can
-		// miss them (animate vobs move, lights live in a separate leaf list,
-		// sounds are zone subclasses dropped by the zone check) - collect
-		// them from the global class lists and run the same case-2 rules
+		// animate vobs, lights, sounds and WP/FP point vobs: the tracer's
+		// leaf collection can miss them (animate vobs move, lights live in a
+		// separate leaf list, sounds are zone subclasses dropped by the zone
+		// check, WP/FP can sit beside an axis-aligned ray's thin bbox) -
+		// collect them from the global class lists and run the same rules
 		zCArray<zCVob*> classList;
 		wld->SearchVobListByBaseClass(zCVobAnimate::classDef, classList, 0);
 		wld->SearchVobListByClass(zCVobLight::classDef, classList, 0);
 		wld->SearchVobListByBaseClass(zCVobSound::classDef, classList, 0);
+		wld->SearchVobListByBaseClass(zCVobWaypoint::classDef, classList, 0);
+		wld->SearchVobListByBaseClass(zCVobSpot::classDef, classList, 0);
 
 		if (debug)
 			cmd << "[PICK] classdef collect: " << classList.GetNumInList() << endl;
@@ -2599,6 +2627,17 @@ namespace GOTHIC_ENGINE {
 			if (vob->CastTo<zCVobSound>())
 			{
 				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, LIGHT_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
+			// waypoint / freepoint (WP/FP): point vobs that can nearly
+			// coincide - collect every one within 30 of the ray (the global
+			// class list catches them even when the ray's thin bbox misses)
+			if (vob->CastTo<zCVobWaypoint>() || vob->CastTo<zCVobSpot>())
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, WP_FP_RAY_SIZE) != NULL)
 					candidates.push_back(vob);
 
 				continue;
