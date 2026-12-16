@@ -2295,6 +2295,20 @@ namespace GOTHIC_ENGINE {
 		std::vector<zCVob*> candidates;
 		zVEC3 rayV(ray.n[0], ray.n[1], ray.n[2]);
 
+		// fx visuals: particles and sprite effects (.PFX/.TGA - fire,
+		// flares, ...) have no collision mesh, the chain can never hit
+		// them; they are collected by radius like pfx everywhere below
+		auto isFxVisual = [](zCVob* vob) -> bool
+		{
+			zCVisual* vis = vob->GetVisual();
+
+			return vis
+				&& (vis->GetVisualName().Search(".PFX", 1) != -1
+					|| vis->GetVisualName().Search(".pfx", 1) != -1
+					|| vis->GetVisualName().Search(".TGA", 1) != -1
+					|| vis->GetVisualName().Search(".tga", 1) != -1);
+		};
+
 		// case 1: mesh chain - vobs with real hittable geometry, near to far
 		while (true)
 		{
@@ -2304,6 +2318,9 @@ namespace GOTHIC_ENGINE {
 
 			if (!vob)
 				break;
+
+			if (debug)
+				cmd << "[PICK] chain hit: " << GetVobNameSafe(vob) << endl;
 
 			// same ignores as the nearest-hit loop of PickVobNew, plus the
 			// non-scene classes (lights/sounds are helpers collected by
@@ -2351,6 +2368,9 @@ namespace GOTHIC_ENGINE {
 		if (wld->traceRayReport.foundHit && wld->traceRayReport.foundPoly)
 			wallDist = (wld->traceRayReport.foundIntersection - ray00).Length();
 
+		if (debug)
+			cmd << "[PICK] wallDist=" << wallDist << " chainCandidates=" << candidates.size() << endl;
+
 		// mesh hit rule: if the ray hit real geometry the aim is
 		// unambiguous - take the nearest mesh hit, select it directly, no
 		// menu - unless hidden (showVisual=0) real-mesh vobs share the ray:
@@ -2367,6 +2387,9 @@ namespace GOTHIC_ENGINE {
 				hasWpFp = true;
 				break;
 			}
+
+		if (debug)
+			cmd << "[PICK] meshHit=" << meshHit << " hasWpFp=" << hasWpFp << endl;
 
 		if (meshHit && !hasWpFp)
 		{
@@ -2433,9 +2456,15 @@ namespace GOTHIC_ENGINE {
 
 			if (hiddenMesh.empty())
 			{
+				if (debug)
+					cmd << "[PICK] mesh direct pick, hiddenMesh empty" << endl;
+
 				wld->traceRayReport.foundVob = candidates[0];
 				return false;
 			}
+
+			if (debug)
+				cmd << "[PICK] mesh + hiddenMesh=" << hiddenMesh.size() << " -> menu" << endl;
 
 			// nearest mesh hit + the hidden mesh vobs: the menu shows
 			zCVob* nearest = candidates[0];
@@ -2460,6 +2489,17 @@ namespace GOTHIC_ENGINE {
 
 			if (!vob)
 				continue;
+
+			if (debug)
+			{
+				zCVisual* vdbg = vob->GetVisual();
+
+				cmd << "[PICK] list " << i << ": " << GetVobNameSafe(vob)
+					<< " vis=" << (vdbg ? vdbg->GetVisualName().ToChar() : "-")
+					<< " show=" << (vob->GetShowVisual() ? 1 : 0)
+					<< " dCam=" << (vob->GetPositionWorld() - camPos).Length()
+					<< endl;
+			}
 
 			// standard ignores: editor helpers, camera, current selection
 			if (vob == ogame->GetCamera()->connectedVob
@@ -2529,9 +2569,8 @@ namespace GOTHIC_ENGINE {
 			if (!visual)
 				continue;
 
-			// pfx: center within 50 of the ray
-			if (visual->GetVisualName().Search(".PFX", 1) != -1
-				|| visual->GetVisualName().Search(".pfx", 1) != -1)
+			// pfx / fx sprites: center within 50 of the ray
+			if (isFxVisual(vob))
 			{
 				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, PFX_RAY_SIZE) != NULL)
 					candidates.push_back(vob);
@@ -2666,8 +2705,7 @@ namespace GOTHIC_ENGINE {
 				if (vis
 					&& vob->GetShowVisual()
 					&& !vob->CastTo<zCVobAnimate>()
-					&& vis->GetVisualName().Search(".PFX", 1) == -1
-					&& vis->GetVisualName().Search(".pfx", 1) == -1)
+					&& !isFxVisual(vob))
 					geoVobs.push_back(vob);
 			}
 
@@ -2676,11 +2714,7 @@ namespace GOTHIC_ENGINE {
 				for (size_t i = candidates.size(); i > 0; i--)
 				{
 					zCVob* vob = candidates[i - 1];
-					zCVisual* vis = vob->GetVisual();
-
-					bool isPfx = (vis
-						&& (vis->GetVisualName().Search(".PFX", 1) != -1
-							|| vis->GetVisualName().Search(".pfx", 1) != -1));
+					bool isPfx = isFxVisual(vob);
 
 					if (!isPfx)
 						continue;
@@ -2711,19 +2745,13 @@ namespace GOTHIC_ENGINE {
 			if (vob->CastTo<zCVobLight>())
 				return 2;
 
+			if (isFxVisual(vob))
+				return 1;
+
 			zCVisual* vis = vob->GetVisual();
 
-			if (vis)
-			{
-				bool pfx = (vis->GetVisualName().Search(".PFX", 1) != -1
-					|| vis->GetVisualName().Search(".pfx", 1) != -1);
-
-				if (pfx)
-					return 1;
-
-				if (vob->GetShowVisual() && !vob->CastTo<zCVobAnimate>())
-					return 0;
-			}
+			if (vis && vob->GetShowVisual() && !vob->CastTo<zCVobAnimate>())
+				return 0;
 
 			return 3;
 		};
