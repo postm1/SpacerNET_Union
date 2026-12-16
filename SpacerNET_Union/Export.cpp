@@ -628,12 +628,9 @@ namespace GOTHIC_ENGINE {
 
 
 		// overlap pick menu: bbox highlight of the candidate under the mouse;
-		// addr 0 clears the highlight
+		// addr 0 clears the highlight (drawn green every frame, no state to
+		// restore)
 		__declspec(dllexport) void Extern_PickMenuHover(uint vob) {
-
-			// the previous highlight goes away (unless the vob is the pick)
-			if (theApp.pickMenuHoverVob && theApp.pickMenuHoverVob != theApp.pickedVob)
-				theApp.pickMenuHoverVob->SetDrawBBox3D(FALSE);
 
 			if (!vob)
 			{
@@ -653,9 +650,6 @@ namespace GOTHIC_ENGINE {
 		// overlap pick menu closed (item chosen or dismissed):
 		// map picks are allowed again, highlight goes away
 		__declspec(dllexport) void Extern_PickMenuClosed() {
-
-			if (theApp.pickMenuHoverVob && theApp.pickMenuHoverVob != theApp.pickedVob)
-				theApp.pickMenuHoverVob->SetDrawBBox3D(FALSE);
 
 			theApp.pickMenuActive = false;
 			theApp.pickMenuHoverVob = NULL;

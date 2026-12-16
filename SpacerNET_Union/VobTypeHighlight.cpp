@@ -99,6 +99,11 @@ namespace GOTHIC_ENGINE {
 
 	void SpacerApp::VobTypeHighLight_Loop()
 	{
+		// overlap pick menu: green bbox of the candidate under the mouse
+		// (before the early returns: this loop runs during the vob render pass)
+		if (pickMenuHoverVob)
+			pickMenuHoverVob->bbox3D.Draw(GFX_GREEN);
+
 		if (vobListVisualActive)
 		{
 			VobTypeHighLight_Visual_Loop();

@@ -1155,13 +1155,7 @@ namespace GOTHIC_ENGINE {
 			}
 		}
 
-		// overlap pick menu: highlight the candidate under the mouse with the
-		// same per-frame flag the engine renders (works in DX7 and DX11)
-		if (pickMenuHoverVob)
-			pickMenuHoverVob->SetDrawBBox3D(TRUE);
-
 		
-
 
 		ClearBboxDecal();
 		BBoxDecal_Render();
@@ -2058,29 +2052,30 @@ namespace GOTHIC_ENGINE {
 
 			//cmd << "Error 1: " << ctrlKeyPressed << endl;
 			PickVobNew(ctrlKeyPressed);
-
-			// optional overlap menu: several vobs share the pick ray, let the
-			// user choose instead of auto-selecting the nearest hit
-			bool pickMenuDebug = true; // TEMP: trace showPickMenu until verified in game
-
-			if (!ctrlKeyPressed)
-			{
-				int pickMenu = theApp.options.GetIntVal("showPickMenu");
-
-				if (pickMenuDebug)
-					cmd << "[PICK] click: showPickMenu=" << pickMenu << endl;
-
-				if (pickMenu)
-				{
-					zCVob* normalHit = ogame->GetWorld()->traceRayReport.foundVob;
-
-					if (TryShowPickMenu(normalHit))
-						return;
-				}
-			}
-
-			//ogame->GetWorld()->PickScene(*ogame->GetCamera(), pickTryEntry.ax, pickTryEntry.ay, -1);		
 		}
+
+		// optional overlap menu: several vobs share the pick ray, let the
+		// user choose instead of auto-selecting the nearest hit; the active
+		// Vob Selection filter is applied to the menu candidates
+		bool pickMenuDebug = false; // TEMP: trace showPickMenu until verified in game
+
+		if (!ctrlKeyPressed)
+		{
+			int pickMenu = theApp.options.GetIntVal("showPickMenu");
+
+			if (pickMenuDebug)
+				cmd << "[PICK] click: showPickMenu=" << pickMenu << " filter=" << filterPickVobIndex << endl;
+
+			if (pickMenu)
+			{
+				zCVob* normalHit = ogame->GetWorld()->traceRayReport.foundVob;
+
+				if (TryShowPickMenu(normalHit))
+					return;
+			}
+		}
+
+		//ogame->GetWorld()->PickScene(*ogame->GetCamera(), pickTryEntry.ax, pickTryEntry.ay, -1);		
 
 
 		zCVob* foundVob = ogame->GetWorld()->traceRayReport.foundVob;
@@ -2191,17 +2186,80 @@ namespace GOTHIC_ENGINE {
 		dst[i] = 0;
 	}
 
-	// Overlap pick menu: walk the pick ray with repeated nearest-hit traces;
-	// every hit vob goes into the ignoreList, so the chain collects exactly the
-	// vobs the ray passes through ("one behind another"), near to far — unlike
-	// traceRayVobList which lists every bbox crossing (sound/light radii reach
-	// tens of meters). When several candidates share the click, hand the list
-	// to the UI instead of auto-selecting the nearest hit. Returns false when
-	// the normal selection should proceed; normalHit is restored into the
-	// trace report in that case (the chain traces overwrite it).
+	// Vob Selection filter (VobList window) predicate — the same semantics
+	// as the PickVobFilter chain; the pick menu reuses it for candidates
+	static bool MatchesPickFilter(zCVob* vob, int filterIndex)
+	{
+		if (filterIndex == 1)
+			return (bool)vob->CastTo<oCItem>();
+
+		if (filterIndex == 2)
+			return (bool)vob->CastTo<zCVobSpot>() || (bool)vob->CastTo<zCVobWaypoint>();
+
+		if (filterIndex == 3)
+			return (bool)vob->CastTo<zCVobWaypoint>();
+
+		if (filterIndex == 4)
+			return (bool)vob->CastTo<zCVobSpot>();
+
+		if (filterIndex == 5)
+			return (bool)vob->CastTo<oCMOB>();
+
+		if (filterIndex == 6)
+			return (bool)vob->GetCollDetDyn();
+
+		if (filterIndex == 7)
+			return (bool)vob->CastTo<oCMobInter>();
+
+		if (filterIndex == 8)
+			return (bool)vob->CastTo<zCVobLight>();
+
+		if (filterIndex == 9)
+			return (bool)vob->CastTo<zCVobSound>();
+
+		if (filterIndex == 10)
+		{
+			zCVisual* visual = vob->GetVisual();
+			return !(visual && (visual->GetVisualName().Search(".PFX", 1) != -1 || visual->GetVisualName().Search(".pfx", 1) != -1));
+		}
+
+		// invisible only: same definition as PickVobInvisible
+		if (filterIndex == 11)
+			return vob->GetVisual() && !vob->GetShowVisual();
+
+		if (filterIndex == 12)
+		{
+			zCVisual* visual = vob->GetVisual();
+			return !(visual && visual->CastTo<zCDecal>());
+		}
+
+		if (filterIndex == 13)
+		{
+			zCVisual* visual = vob->GetVisual();
+			return !(visual && (visual->CastTo<zCDecal>() || visual->GetVisualName().Search(".PFX", 1) != -1 || visual->GetVisualName().Search(".pfx", 1) != -1));
+		}
+
+		return true; // 0 (none) and any other index
+	}
+
+	// Overlap pick menu. Two sources share the click:
+	//  1) vobs with real hittable geometry - the mesh chain (nearest-hit
+	//     traces with an ever growing ignoreList); they never enter the menu
+	//     via bbox, the ray must actually hit them;
+	//  2) vobs without hittable geometry (hidden visuals, animated vobs,
+	//     pfx, ...) - the last trace's loose traceRayVobList collection,
+	//     filtered by a real bbox-ray intersection test.
+	// Exceptions in case 2: vobs behind the camera are dropped, zones are
+	// dropped, lights are collected by radius (50 sphere around the center -
+	// no visual, huge radius bbox), pfx needs its center within 50 of the
+	// ray, vobs without a visual are editor junk and skipped.
+	// When several candidates share the click, hand the list to the UI instead
+	// of auto-selecting the nearest hit. Returns false when the normal
+	// selection should proceed; normalHit is restored into the trace report in
+	// that case (the chain traces overwrite it).
 	bool SpacerApp::TryShowPickMenu(zCVob* normalHit)
 	{
-		bool debug = true; // TEMP: trace until the menu is verified in game
+		bool debug = false; // TEMP: trace until the menu is verified in game
 
 		zCWorld* wld = ogame->GetWorld();
 
@@ -2232,7 +2290,9 @@ namespace GOTHIC_ENGINE {
 
 		zCArray<zCVob*> ignoreList;
 		std::vector<zCVob*> candidates;
+		zVEC3 rayV(ray.n[0], ray.n[1], ray.n[2]);
 
+		// case 1: mesh chain - vobs with real hittable geometry, near to far
 		while (true)
 		{
 			wld->TraceRayNearestHit(ray00, ray, &ignoreList, traceFlags);
@@ -2257,23 +2317,261 @@ namespace GOTHIC_ENGINE {
 				|| vob->CastTo<zCVobWaypoint>()
 				|| vob->CastTo<zCVobSpot>()
 				|| vob->CastTo<zCVobSound>()
-				|| vob->CastTo<zCVobLight>());
+				|| vob->CastTo<zCVobLight>()
+				|| !MatchesPickFilter(vob, filterPickVobIndex));
 
 			// this vob is covered by the ray now: ignore it and trace further
 			ignoreList.InsertEnd(vob);
 
 			if (candidate)
+			{
+				bool dup = false;
+
+				for (size_t k = 0; k < candidates.size(); k++)
+					if (candidates[k] == vob)
+					{
+						dup = true;
+						break;
+					}
+
+				if (!dup)
+					candidates.push_back(vob);
+			}
+		}
+
+		// case 2: the last trace's traceRayVobList (loose ray-bbox collection)
+		// holds the vobs the mesh chain cannot hit - hidden visuals, animated
+		// vobs, pfx and the like. Real-geometry vobs are skipped here: they
+		// only qualify via the chain above (the ray must hit them).
+		const float LIGHT_RAY_SIZE = 50.0f;
+		const float PFX_RAY_SIZE = 50.0f;
+
+		for (int i = 0; i < wld->traceRayVobList.GetNum(); i++)
+		{
+			zCVob* vob = wld->traceRayVobList.GetSafe(i);
+
+			if (!vob)
+				continue;
+
+			// standard ignores: editor helpers, camera, current selection
+			if (vob == ogame->GetCamera()->connectedVob
+				|| vob == camVob
+				|| vob == pfxManager.testVob
+				|| vob == currentVobRender
+				|| vob == currenItemRender
+				|| vob == bboxMaxsVob
+				|| vob == bboxMinsVob
+				|| vob == floorVob
+				|| vob == GetSelectedVob()
+				|| IsSpacerVob(vob)
+				|| !MatchesPickFilter(vob, filterPickVobIndex))
+				continue;
+
+			// behind the camera: the loose collection and the line-sphere
+			// tests can still catch it (huge light radius bbox, pfx volume,
+			// infinite ray line) - the vob center must be in the ray half-space
+			if ((vob->GetPositionWorld() - camPos).Dot(rayV) < 0.0f)
+				continue;
+
+			// zones are dropped
+			if (vob->CastTo<zCZone>())
+				continue;
+
+			// light: collected by radius (small sphere around the center) -
+			// lights have no visual and their bbox is the huge light radius
+			if (vob->CastTo<zCVobLight>())
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, LIGHT_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
+			// no visual: editor junk (waypoints, sounds, ...) - skip; a
+			// visual present (even hidden, showVisual=false) stays in play
+			zCVisual* visual = vob->GetVisual();
+
+			if (!visual)
+				continue;
+
+			// pfx: center within 50 of the ray
+			if (visual->GetVisualName().Search(".PFX", 1) != -1
+				|| visual->GetVisualName().Search(".pfx", 1) != -1)
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, PFX_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
+			// real hittable geometry: case 1 territory (the chain above) -
+			// never via bbox; animated vobs are case 2 (the tracer skips
+			// their mesh)
+			if (vob->GetShowVisual() && !vob->CastTo<zCVobAnimate>())
+				continue;
+
+			bool dup = false;
+
+			for (size_t k = 0; k < candidates.size(); k++)
+				if (candidates[k] == vob)
+				{
+					dup = true;
+					break;
+				}
+
+			if (dup)
+				continue;
+
+			// everything else: real bbox-ray intersection test (the engine
+			// collection is loose - vobs beside the ray can be in the list);
+			// the interval must fall inside the ray segment (t in [0..1])
+			float scaleMin, scaleMax;
+
+			if (vob->bbox3D.IsIntersecting(ray00, ray, scaleMin, scaleMax)
+				&& scaleMax >= 0.0f && scaleMin <= 1.0f)
+			{
+				candidates.push_back(vob);
+			}
+		}
+
+		// animate vobs and lights: the tracer's leaf collection can miss them
+		// (animate vobs move, lights live in a separate leaf list) - collect
+		// them from the global class lists and run the same case-2 rules
+		zCArray<zCVob*> classList;
+		wld->SearchVobListByBaseClass(zCVobAnimate::classDef, classList, 0);
+		wld->SearchVobListByClass(zCVobLight::classDef, classList, 0);
+
+		if (debug)
+			cmd << "[PICK] classdef collect: " << classList.GetNumInList() << endl;
+
+		for (int i = 0; i < classList.GetNumInList(); i++)
+		{
+			zCVob* vob = classList.GetSafe(i);
+
+			if (!vob)
+				continue;
+
+			// same ignores as the trace list loop
+			if (vob == ogame->GetCamera()->connectedVob
+				|| vob == camVob
+				|| vob == pfxManager.testVob
+				|| vob == currentVobRender
+				|| vob == currenItemRender
+				|| vob == bboxMaxsVob
+				|| vob == bboxMinsVob
+				|| vob == floorVob
+				|| vob == GetSelectedVob()
+				|| IsSpacerVob(vob)
+				|| !MatchesPickFilter(vob, filterPickVobIndex))
+				continue;
+
+			// behind the camera
+			if ((vob->GetPositionWorld() - camPos).Dot(rayV) < 0.0f)
+				continue;
+
+			bool dup = false;
+
+			for (size_t k = 0; k < candidates.size(); k++)
+				if (candidates[k] == vob)
+				{
+					dup = true;
+					break;
+				}
+
+			if (dup)
+				continue;
+
+			// light: collected by radius (small sphere around the center)
+			if (vob->CastTo<zCVobLight>())
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, LIGHT_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
+			// animate: the engine's own test, exactly like the ctrl pick
+			// mode (zTRACERAY_VOB_BBOX stops zCVob::TraceRay at the bbox
+			// stage, the mesh test never runs)
+			zTTraceRayReport report;
+
+			if (vob->TraceRay(ray00, ray, zTRACERAY_VOB_BBOX, report))
 				candidates.push_back(vob);
 		}
 
+		// sort by vob type: real geometry bodies first, then pfx, then
+		// lights, everything else (animate, hidden visuals, ...) last;
+		// inside a group by distance from the camera (ascending)
+		auto pickRank = [&](zCVob* vob) -> int
+		{
+			if (vob->CastTo<zCVobLight>())
+				return 2;
+
+			zCVisual* vis = vob->GetVisual();
+
+			if (vis)
+			{
+				bool pfx = (vis->GetVisualName().Search(".PFX", 1) != -1
+					|| vis->GetVisualName().Search(".pfx", 1) != -1);
+
+				if (pfx)
+					return 1;
+
+				if (vob->GetShowVisual() && !vob->CastTo<zCVobAnimate>())
+					return 0;
+			}
+
+			return 3;
+		};
+
+		for (size_t i = 1; i < candidates.size(); i++)
+		{
+			zCVob* cur = candidates[i];
+			int curRank = pickRank(cur);
+			float curDist = cur->GetPositionWorld().Distance(camPos);
+			size_t j = i;
+
+			while (j > 0)
+			{
+				zCVob* prev = candidates[j - 1];
+				int prevRank = pickRank(prev);
+
+				if (prevRank > curRank
+					|| (prevRank == curRank
+						&& prev->GetPositionWorld().Distance(camPos) > curDist))
+				{
+					candidates[j] = prev;
+					j--;
+				}
+				else
+					break;
+			}
+
+			candidates[j] = cur;
+		}
+
 		if (debug)
-			cmd << "[PICK] ray chain: candidates=" << candidates.size() << endl;
+		{
+			cmd << "[PICK] candidates=" << candidates.size();
+
+			for (size_t i = 0; i < candidates.size(); i++)
+				cmd << " | " << GetVobName(candidates[i]).ToChar();
+
+			cmd << endl;
+		}
 
 		if (candidates.size() < 2)
 		{
 			// the chain traces overwrote the report: put the normal pick
-			// result back so PickVob selects as before
-			wld->traceRayReport.foundVob = normalHit;
+			// result back so PickVob selects as before. Exception: the mesh
+			// hit nothing but a single bbox-only vob (animate, hidden
+			// visual, ...) stands on the ray - select it like the ctrl
+			// pick mode does
+			if (!normalHit && candidates.size() == 1)
+				wld->traceRayReport.foundVob = candidates[0];
+			else
+				wld->traceRayReport.foundVob = normalHit;
+
 			return false;
 		}
 
