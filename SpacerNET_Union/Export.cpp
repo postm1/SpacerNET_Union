@@ -868,7 +868,14 @@ namespace GOTHIC_ENGINE {
 			int searchOCItem = Stack_PeekInt();
 			int selectedCount = Stack_PeekInt();
 
-			return theApp.SearchFillVobClass(derived, hasChildren, type, selectedCount, fastSearchTypeMask, matchNames, searchOCItem, radius);
+			bool debug = false; // debug output to console
+
+			int result = theApp.SearchFillVobClass(derived, hasChildren, type, selectedCount, fastSearchTypeMask, matchNames, searchOCItem, radius);
+
+			if (debug)
+				cmd << "[REMOVE] Extern_SearchVobs end, result=" << result << endl;
+
+			return result;
 
 		}
 

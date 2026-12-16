@@ -18,8 +18,8 @@ namespace GOTHIC_ENGINE {
 	std::map<CString, SearchVobEntry> searchEntries;
 	bool regExOn = false;
 
-	// счётчик отладочных логов конвертации: подробно логируем первые N вобов,
-	// остальные только суммарно (иначе консоль захлебывается)
+	// conversion debug log counter: log the first N vobs in detail,
+	// the rest only in aggregate (otherwise the console overflows)
 	int convertDbgCount = 0;
 	const int CONVERT_DBG_LIMIT = 3;
 
@@ -51,7 +51,7 @@ namespace GOTHIC_ENGINE {
 
 	void SpacerApp::SearchFillVobClass(CString vobClass, bool isNewType)
 	{
-		bool debug = false; // отладочный вывод в консоль
+		bool debug = false; // debug output to console
 
 		if (isNewType)
 		{
@@ -67,9 +67,9 @@ namespace GOTHIC_ENGINE {
 				cmd << "[CONVERT] SearchFillVobClass: set target class='" << vobClass.ToChar()
 					<< "' cur_vob_convert=" << (int)search.cur_vob_convert << endl;
 
-			// важно: SearchSelectVob(NULL) обнуляет и search.cur_vob, и
-			// search.cur_vob_convert — при пустом/несоздаваемом классе не вызываем его,
-			// иначе уничтожается исходный класс поиска
+			// important: SearchSelectVob(NULL) clears both search.cur_vob and
+			// search.cur_vob_convert - do not call it for an empty/uncreatable class,
+			// otherwise the original search class gets destroyed
 			if (search.cur_vob_convert)
 				SearchSelectVob(search.cur_vob_convert);
 			else
@@ -604,7 +604,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 	{
 		currentConvertNewVob = NULL;
 
-		bool debug = false; // отладочный вывод в консоль
+		bool debug = false; // debug output to console
 		const bool dbg = debug && convertDbgCount < CONVERT_DBG_LIMIT;
 		convertDbgCount++;
 
@@ -612,7 +612,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			cmd << "[CONVERT] SearchDoConvert: enter. cur_vob_convert=" << (int)search.cur_vob_convert
 				<< " prop.len=" << prop.Length() << endl;
 
-		// целевой класс не выбран -> конвертировать некуда
+		// target class not selected -> nothing to convert to
 		if (!search.cur_vob_convert)
 		{
 			if (dbg)
@@ -644,7 +644,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			cmd << "[CONVERT] SearchDoConvert: target=" << targetClass->GetClassName_().ToChar()
 				<< " newVob=" << (int)newVob << endl;
 
-		// дамп свойств новой вобы (структура целевого класса)
+		// property dump of the new vob (target class structure)
 		zCArchiver* archW = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
 		archW->SetStringEOL(zSTRING("\n"));
 		archW->WriteObject(newVob);
@@ -656,14 +656,14 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		std::vector<std::string> newLines;
 		SplitArchiveLines(newBuf.ToChar(), newLines);
 
-		// значения из дампа старой вобы (с оверрайдами из интерфейса)
+		// values from the old vob dump (with overrides from the UI)
 		std::vector<std::string> oldLines;
 		SplitArchiveLines(prop.ToChar(), oldLines);
 
 		std::map<std::string, std::string> oldValues;
 		BuildArchiveValueMap(oldLines, oldValues);
 
-		// перенос значений по именам в структуру целевого класса
+		// transfer values by name into the target class structure
 		std::string result;
 
 		for (size_t i = 0; i < newLines.size(); i++)
@@ -697,11 +697,11 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		arch->Close();
 		zRELEASE(arch);
 
-		// Перенос свойств визуала (zCDecal и др.): старый дамп содержит
-		// вложенный визуал (zCVob::Archive -> WriteObject("visual", ...)),
-		// а структура нового вобы без визуала - нет, поэтому визуал
-		// пересоздаётся по имени со значениями по умолчанию.
-		//Merge по именам из старого дампа в уже созданный визуал.
+		// Visual property transfer (zCDecal etc.): the old dump contains the
+		// nested visual (zCVob::Archive -> WriteObject("visual", ...)), but the
+		// new vob structure has no visual, so the visual is recreated by name
+		// with default values. Merge by name from the old dump into the
+		// already created visual.
 		if (currentConvertVob && currentConvertVob->GetVisual() && newVob->GetVisual())
 		{
 			zCArchiver* archNewVis = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
@@ -749,7 +749,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 					<< (int)newVob->GetVisual() << endl;
 		}
 
-		currentConvertNewVob = newVob; // ref создания; мир возьмёт свой
+		currentConvertNewVob = newVob; // creation ref; the world will take its own
 
 		if (dbg)
 			cmd << "[CONVERT] SearchDoConvert: DONE currentConvertNewVob=" << (int)currentConvertNewVob << endl;
@@ -761,7 +761,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		if (!vob) return false;
 
-		bool debug = false; // отладочный вывод в консоль
+		bool debug = false; // debug output to console
 		const bool dbg = debug && convertDbgCount < CONVERT_DBG_LIMIT;
 
 		if (dbg)
@@ -782,8 +782,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		currentConvertVob = vob;
 		currentConvertNewVob = NULL;
 
-		// интерфейс применит оверрайды и вернёт результат
-		// через Extern_AddConvertVob -> SearchDoConvert
+		// the UI applies the overrides and returns the result
+		// via Extern_AddConvertVob -> SearchDoConvert
 		if (dbg)
 			cmd << "[CONVERT] SearchHandleConvert: ConvertVobs ptr=" << (int)convert << endl;
 		convert();
@@ -809,8 +809,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		return result;
 	}
 
-	// Меняет вобу на newVob в дереве мира: тот же родитель,
-	// дети, trafo и коллизии переходят новой вобе
+	// Replaces the vob with newVob in the world tree: same parent,
+	// children, trafo and collisions move to the new vob
 	void SpacerApp::ExchangeConvertVobs(zCVob* vob, zCVob* newVob)
 	{
 		if (!vob || !newVob || !vob->globalVobTreeNode)
@@ -828,7 +828,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		theApp.SetChangesWereMade(true);
 
-		// вставляем новую вобу на место старой
+		// insert the new vob in place of the old one
 		if (parentNode)
 		{
 			wld->AddVobAsChild(newVob, parentNode);
@@ -840,13 +840,13 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		if (!newVob->globalVobTreeNode)
 		{
-			return; // не вставилась; старая воба остаётся
+			return; // not inserted; the old vob stays
 		}
 
-		// OnCreateVob (UI-дерево, restorator, события) уже вызван хуком
-		// zCBspTree::AddVob при AddVobAsChild/AddVob — повторно не вызываем
+		// OnCreateVob (UI tree, restorator, events) was already called by the
+		// zCBspTree::AddVob hook on AddVobAsChild/AddVob - do not call it again
 
-		// переносим детей из старой вобы в новую (движок + синхронизация UI)
+		// move the children from the old vob to the new one (engine + UI sync)
 		static auto updateParentRemoveNode = (updateParentVobRemoveNode)GetProcAddress(theApp.module, "UpdateParentRemoveNode");
 
 		zCTree<zCVob>* iNode = vob->globalVobTreeNode->GetFirstChild();
@@ -870,7 +870,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			iNode = nextNode;
 		}
 
-		// удаляем старую вобу (уже без детей)
+		// delete the old vob (already without children)
 		RemoveVob(vob, false);
 	}
 
@@ -892,6 +892,29 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		return result;
 
+	}
+
+	// Add the vob subtree (all descendants) to the processed list: RemoveVob
+	// deletes the vob together with its subtree, later resultFound-loop
+	// iterations must not dereference freed children (dangling pointers).
+	static void AddSubtreeToProcessed(zCTree<zCVob>* node, Array<uint>& arr)
+	{
+		bool debug = false; // debug output to console
+
+		int added = 0;
+
+		for (zCTree<zCVob>* child = node->GetFirstChild(); child; child = child->GetNextChild())
+		{
+			if (child->GetData())
+			{
+				arr.Insert((uint)child->GetData());
+				added++;
+				AddSubtreeToProcessed(child, arr);
+			}
+		}
+
+		if (debug)
+			cmd << "[REMOVE] AddSubtreeToProcessed: added=" << added << endl;
 	}
 
 	int SpacerApp::SearchFillVobClass(bool derived, bool hasChildren, int type, int selectedCount, int fastSearchTypeMask, int matchNames, int searchOCItem, int radius)
@@ -919,7 +942,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 		if (!curTempVob)
 		{
-			bool debug = false; // отладочный вывод в консоль
+			bool debug = false; // debug output to console
 
 			if (debug)
 				cmd << "[CONVERT] SearchFillVobClass(search): EXIT - search.cur_vob == NULL (исходный класс не задан)" << endl;
@@ -995,7 +1018,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 			
 
-			// поиск дублей имен
+			// search for duplicate names
 			if (matchNames)
 			{
 				
@@ -1250,7 +1273,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		//convert
 		if (searchType == SearchVobType::Convert)
 		{
-			bool debug = false; // отладочный вывод в консоль
+			bool debug = false; // debug output to console
 
 			theApp.SetSelectedVob(NULL);
 
@@ -1305,9 +1328,16 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			{
 				zCVob* vob = resultFound[i];
 
+				// freed child of an already removed subtree: compare pointer
+				// value only, no dereference
+				if (!vob || arr.SearchEqual((uint)vob) != Invalid)
+				{
+					continue;
+				}
+
 				zCZone* isZone = dynamic_cast<zCZone*>(vob);
 
-				if (vob && !isZone && arr.SearchEqual((uint)vob) == Invalid)
+				if (!isZone)
 				{
 
 					if (radius != -1 && camPos.Distance(vob->GetPositionWorld()) > radius)
@@ -1344,6 +1374,12 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 					{
 						vob->SetDrawBBox3D(FALSE);
 						arr.Insert((uint)vob);
+
+						if (vob->globalVobTreeNode)
+						{
+							AddSubtreeToProcessed(vob->globalVobTreeNode, arr);
+						}
+
 						RemoveVob(vob);
 						vob = NULL;
 						resultCount++;
@@ -1353,7 +1389,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			}
 
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
-			//MessageBox(0, "Замен: " + A resultFound.GetNum(), 0, 0);
+			//MessageBox(0, "Replace: " + A resultFound.GetNum(), 0, 0);
 		}
 
 
@@ -1371,15 +1407,29 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
+			bool debug = false; // debug output to console
+
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
-				
+
 
 				vob = resultFound[i];
 
+				if (debug)
+					cmd << "[REMOVE] loop i=" << i << " vob=" << (int)vob << endl;
+
+				// freed child of an already removed subtree: compare pointer
+				// value only, no dereference
+				if (!vob || arr.HasEqual((uint)vob))
+				{
+					if (debug)
+						cmd << "[REMOVE] loop i=" << i << " skip (null/processed)" << endl;
+					continue;
+				}
+
 				isZone = dynamic_cast<zCZone*>(vob);
 
-				if (vob && !isZone && !arr.HasEqual((uint)vob) && IsValidZObject(vob))
+				if (!isZone && IsValidZObject(vob))
 				{
 
 					if (radius != -1 && camPos.Distance(vob->GetPositionWorld()) > radius)
@@ -1390,8 +1440,20 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 					//vob->SetDrawBBox3D(FALSE);
 					arr.Insert((uint)vob);
 
+					if (vob->globalVobTreeNode)
+					{
+						AddSubtreeToProcessed(vob->globalVobTreeNode, arr);
+					}
+
+					if (debug)
+						cmd << "[REMOVE] loop i=" << i << " -> RemoveVob vob=" << (int)vob << endl;
+
 					RemoveVob(vob);
 					//vob->RemoveVobSubtreeFromWorld();
+
+					if (debug)
+						cmd << "[REMOVE] loop i=" << i << " -> RemoveVob done vob=" << (int)vob << endl;
+
 					vob = NULL;
 					resultCount += 1;
 				}
@@ -1402,6 +1464,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+
+			if (debug)
+				cmd << "[REMOVE] branch done" << endl;
 		}
 
 		if (searchType == SearchVobType::DynColl)
@@ -1547,9 +1612,20 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		}
 
 
+		bool debug = false; // debug output to console
+
+		if (debug)
+			cmd << "[REMOVE] pre callFuncOnEnd" << endl;
+
 		callFuncOnEnd();
 
+		if (debug)
+			cmd << "[REMOVE] post callFuncOnEnd" << endl;
+
 		exports.toggleUIElement(UIElementType::UI_LIST_SEARCH_RESULT, TRUE);
+
+		if (debug)
+			cmd << "[REMOVE] SearchFillVobClass end, resultCount=" << resultCount << endl;
 
 		//cmd << A resultCount << endl;
 		return resultCount;

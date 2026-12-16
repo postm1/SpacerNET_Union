@@ -862,6 +862,10 @@ namespace GOTHIC_ENGINE {
 
 	void SpacerApp::RemoveVob(zCVob* pVob, bool useSelect)
 	{
+		bool debug = false; // debug output to console
+
+		if (debug)
+			cmd << "[REMOVE] RemoveVob enter vob=" << (int)pVob << endl;
 
 		if (zCVobLevelCompo* level = dynamic_cast<zCVobLevelCompo*>(pVob))
 		{
@@ -932,7 +936,14 @@ namespace GOTHIC_ENGINE {
 
 
 			//OutFile("RemoveVob: vob " + A GetVobName(pVob) + " " + AHEX32((uint)pVob), true);
+
+			if (debug)
+				cmd << "[REMOVE] RemoveVob -> RemoveVobSubtree vob=" << (int)pVob << endl;
+
 			ogame->GetWorld()->RemoveVobSubtree(pVob);
+
+			if (debug)
+				cmd << "[REMOVE] RemoveVob -> RemoveVobSubtree done vob=" << (int)pVob << endl;
 		}
 
 		//print.PrintWin(ToStr "Remove vob refCount: " + ToStr pVob->refCtr, GFX_RED);
