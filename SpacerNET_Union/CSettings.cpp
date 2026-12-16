@@ -322,6 +322,9 @@ namespace GOTHIC_ENGINE {
 		set = new CSetting(TYPE_INT, "SPACER", "maxFPS", "0");
 		list.Insert("maxFPS", set);
 
+		set = new CSetting(TYPE_INT, "SPACER", "showPickMenu", "1");
+		list.Insert("showPickMenu", set);
+
 		set = new CSetting(TYPE_INT, "SPACER", "vobListRadius", "200");
 		list.Insert("vobListRadius", set);
 

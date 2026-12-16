@@ -259,3 +259,6 @@ ModelManifest.xml
 
 *.tlog
 *.dll
+
+# agent notes, local only
+AGENTS.md

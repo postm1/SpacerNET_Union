@@ -479,6 +479,8 @@ namespace GOTHIC_ENGINE {
 		{
 			CString name = Stack_PeekString();
 
+			OutFile("Extern_SetSetting: " + name + " = " + CString(value), false);
+
 			theApp.options.SetIntVal(name, value);
 			theApp.options.Apply();
 		}
@@ -608,6 +610,55 @@ namespace GOTHIC_ENGINE {
 
 			}
 
+		}
+
+		// overlap pick menu: the UI hands back the address of the vob the user chose
+		__declspec(dllexport) void Extern_SelectVobFromMenu(uint vob) {
+
+			zCVob* pVob = (zCVob*)vob;
+
+			OutFile("Extern_SelectVobFromMenu: " + AHEX32(vob), false);
+
+			// a removed vob has no world anymore; the menu is short-lived
+			if (!pVob || !pVob->GetHomeWorld())
+				return;
+
+			theApp.ApplyPickSelection(pVob);
+		}
+
+
+		// overlap pick menu: bbox highlight of the candidate under the mouse;
+		// addr 0 clears the highlight
+		__declspec(dllexport) void Extern_PickMenuHover(uint vob) {
+
+			// the previous highlight goes away (unless the vob is the pick)
+			if (theApp.pickMenuHoverVob && theApp.pickMenuHoverVob != theApp.pickedVob)
+				theApp.pickMenuHoverVob->SetDrawBBox3D(FALSE);
+
+			if (!vob)
+			{
+				theApp.pickMenuHoverVob = NULL;
+				return;
+			}
+
+			zCVob* pVob = (zCVob*)vob;
+
+			if (!pVob->GetHomeWorld())
+				return;
+
+			theApp.pickMenuHoverVob = pVob;
+		}
+
+
+		// overlap pick menu closed (item chosen or dismissed):
+		// map picks are allowed again, highlight goes away
+		__declspec(dllexport) void Extern_PickMenuClosed() {
+
+			if (theApp.pickMenuHoverVob && theApp.pickMenuHoverVob != theApp.pickedVob)
+				theApp.pickMenuHoverVob->SetDrawBBox3D(FALSE);
+
+			theApp.pickMenuActive = false;
+			theApp.pickMenuHoverVob = NULL;
 		}
 
 

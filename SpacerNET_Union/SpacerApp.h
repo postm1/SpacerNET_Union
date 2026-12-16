@@ -150,6 +150,10 @@ namespace GOTHIC_ENGINE {
 			zCVob* vobToCopy;
 			// needed to draw the bbox of the selected vob
 			bool pickedVobBBoxMode;
+			// overlap pick menu: no map picks while the menu is open,
+			// bbox highlight of the candidate under the mouse
+			bool pickMenuActive;
+			zCVob* pickMenuHoverVob;
 			bool isVobParentChange;
 			bool dynLightCompile;
 			bool wasCopiedPressed;
@@ -351,6 +355,8 @@ namespace GOTHIC_ENGINE {
 		void PickMaterial();
 		void PickVob();
 		void PickVobNew(bool ctrlUsed);
+		bool TryShowPickMenu(zCVob* normalHit);
+		void ApplyPickSelection(zCVob* vob);
 		zCVob* TrySpherePick();
 		void PickVobFilter();
 		void PickVobInvisible(zVEC3 start, zVEC3 ray);

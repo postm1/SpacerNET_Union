@@ -10,6 +10,8 @@ namespace GOTHIC_ENGINE {
 		
 		this->pickedVob = NULL;
 		this->pickedVobBBoxMode = false;
+		this->pickMenuActive = false;
+		this->pickMenuHoverVob = NULL;
 		this->dynLightCompile = false;
 		this->levelReady = false;
 		this->dataFilled = false;
@@ -1153,6 +1155,11 @@ namespace GOTHIC_ENGINE {
 			}
 		}
 
+		// overlap pick menu: highlight the candidate under the mouse with the
+		// same per-frame flag the engine renders (works in DX7 and DX11)
+		if (pickMenuHoverVob)
+			pickMenuHoverVob->SetDrawBBox3D(TRUE);
+
 		
 
 
@@ -2029,6 +2036,11 @@ namespace GOTHIC_ENGINE {
 
 		//cmd << "Error 0" << endl;
 
+		// the overlap pick menu is open: the game reads the mouse button
+		// globally, so a click on the menu must not start a map pick
+		if (pickMenuActive)
+			return;
+
 		if (!theApp.TryPickMouse() || !zCVob::s_renderVobs || camMan.cameraRun || GetSelectedTool() == TM_BBOXEDIT)
 		{
 			//print.PrintRed("Error: 1");
@@ -2046,6 +2058,26 @@ namespace GOTHIC_ENGINE {
 
 			//cmd << "Error 1: " << ctrlKeyPressed << endl;
 			PickVobNew(ctrlKeyPressed);
+
+			// optional overlap menu: several vobs share the pick ray, let the
+			// user choose instead of auto-selecting the nearest hit
+			bool pickMenuDebug = true; // TEMP: trace showPickMenu until verified in game
+
+			if (!ctrlKeyPressed)
+			{
+				int pickMenu = theApp.options.GetIntVal("showPickMenu");
+
+				if (pickMenuDebug)
+					cmd << "[PICK] click: showPickMenu=" << pickMenu << endl;
+
+				if (pickMenu)
+				{
+					zCVob* normalHit = ogame->GetWorld()->traceRayReport.foundVob;
+
+					if (TryShowPickMenu(normalHit))
+						return;
+				}
+			}
 
 			//ogame->GetWorld()->PickScene(*ogame->GetCamera(), pickTryEntry.ax, pickTryEntry.ay, -1);		
 		}
@@ -2108,24 +2140,7 @@ namespace GOTHIC_ENGINE {
 		else
 		{
 
-			if ((theApp.pickedVob != foundVob && theApp.pickedVob != NULL))
-			{
-				theApp.pickedVob->drawBBox3D = false;
-			}
-
-			theApp.SetSelectedVob(foundVob, "PickSingle");
-			
-
-			if (theApp.pickedVob)
-			{
-
-
-				std::cout << "Union: OnSelectVob " << GetVobName(theApp.pickedVob) << " Parent: " << theApp.pickedVob->GetParent() << std::endl;
-
-				auto onSelect = (onSelectVob)GetProcAddress(theApp.module, "OnSelectVob");
-				onSelect((int)theApp.pickedVob);
-			}
-			SelectObject(theApp.pickedVob, false);
+			ApplyPickSelection(foundVob);
 
 		}
 
@@ -2140,6 +2155,175 @@ namespace GOTHIC_ENGINE {
 	}
 
 
+
+
+	// Selection part of a completed pick; also used by the overlap menu
+	// (Extern_SelectVobFromMenu) when the user chooses a candidate vob
+	void SpacerApp::ApplyPickSelection(zCVob* foundVob)
+	{
+		if ((pickedVob != foundVob && pickedVob != NULL))
+		{
+			pickedVob->drawBBox3D = false;
+		}
+
+		SetSelectedVob(foundVob, "PickSingle");
+
+		if (pickedVob)
+		{
+			std::cout << "Union: OnSelectVob " << GetVobName(pickedVob) << " Parent: " << pickedVob->GetParent() << std::endl;
+
+			auto onSelect = (onSelectVob)GetProcAddress(theApp.module, "OnSelectVob");
+			onSelect((int)pickedVob);
+		}
+		SelectObject(pickedVob, false);
+	}
+
+	// '|' is the row column separator, so it must not appear inside names
+	static void SanitizePickRow(const zSTRING& src, char* dst, int dstSize)
+	{
+		int i = 0;
+		const char* s = src.ToChar();
+
+		if (s)
+			for (; s[i] && i < dstSize - 1; i++)
+				dst[i] = (s[i] == '|') ? '/' : s[i];
+
+		dst[i] = 0;
+	}
+
+	// Overlap pick menu: walk the pick ray with repeated nearest-hit traces;
+	// every hit vob goes into the ignoreList, so the chain collects exactly the
+	// vobs the ray passes through ("one behind another"), near to far — unlike
+	// traceRayVobList which lists every bbox crossing (sound/light radii reach
+	// tens of meters). When several candidates share the click, hand the list
+	// to the UI instead of auto-selecting the nearest hit. Returns false when
+	// the normal selection should proceed; normalHit is restored into the
+	// trace report in that case (the chain traces overwrite it).
+	bool SpacerApp::TryShowPickMenu(zCVob* normalHit)
+	{
+		bool debug = true; // TEMP: trace until the menu is verified in game
+
+		zCWorld* wld = ogame->GetWorld();
+
+		if (!wld)
+			return false;
+
+		zCVob* camVob = ogame->GetCameraVob();
+		zVEC3 camPos = camVob->GetPositionWorld();
+
+		// the same ray as PickVobNew builds for the pick
+		auto cam = ogame->GetCamera();
+
+		cam->Activate();
+
+		zPOINT3 ray00, ray, p;
+
+		cam->camMatrixInv.GetTranslation(ray00);
+		p.n[VZ] = 60000.0f;
+		cam->BackProject(pickTryEntry.ax, pickTryEntry.ay, p);
+		p = cam->camMatrixInv * p;
+		ray = p - ray00;
+
+		int traceFlags = zTRACERAY_STAT_POLY |
+			zTRACERAY_POLY_TEST_WATER;
+
+		if (zCVob::s_showHelperVisuals)
+			traceFlags |= zTRACERAY_VOB_TEST_HELPER_VISUALS;
+
+		zCArray<zCVob*> ignoreList;
+		std::vector<zCVob*> candidates;
+
+		while (true)
+		{
+			wld->TraceRayNearestHit(ray00, ray, &ignoreList, traceFlags);
+
+			zCVob* vob = wld->traceRayReport.foundVob;
+
+			if (!vob)
+				break;
+
+			// same ignores as the nearest-hit loop of PickVobNew, plus the
+			// non-scene classes (lights/sounds/waypoints/spots are helpers)
+			bool candidate = !(vob == ogame->GetCamera()->connectedVob
+				|| vob == camVob
+				|| vob == pfxManager.testVob
+				|| vob == currentVobRender
+				|| vob == currenItemRender
+				|| vob == bboxMaxsVob
+				|| vob == bboxMinsVob
+				|| vob == floorVob
+				|| vob == GetSelectedVob()
+				|| IsSpacerVob(vob)
+				|| vob->CastTo<zCVobWaypoint>()
+				|| vob->CastTo<zCVobSpot>()
+				|| vob->CastTo<zCVobSound>()
+				|| vob->CastTo<zCVobLight>());
+
+			// this vob is covered by the ray now: ignore it and trace further
+			ignoreList.InsertEnd(vob);
+
+			if (candidate)
+				candidates.push_back(vob);
+		}
+
+		if (debug)
+			cmd << "[PICK] ray chain: candidates=" << candidates.size() << endl;
+
+		if (candidates.size() < 2)
+		{
+			// the chain traces overwrote the report: put the normal pick
+			// result back so PickVob selects as before
+			wld->traceRayReport.foundVob = normalHit;
+			return false;
+		}
+
+		// stack protocol (LIFO): rows pushed last-to-first, count pushed on top;
+		// one row = "addr|name|visual|distance in meters"
+		for (size_t i = candidates.size(); i > 0; i--)
+		{
+			zCVob* vob = candidates[i - 1];
+			float distM = vob->GetPositionWorld().Distance(camPos) / 100.0f;
+
+			char nameBuf[128];
+			char visualBuf[128];
+			char rowBuf[320];
+
+			zSTRING name = GetVobName(vob);
+			zSTRING visual = vob->GetVisual() ? vob->GetVisual()->GetVisualName() : zSTRING("");
+
+			SanitizePickRow(name, nameBuf, sizeof(nameBuf));
+			SanitizePickRow(visual, visualBuf, sizeof(visualBuf));
+
+			sprintf_s(rowBuf, sizeof(rowBuf), "%u|%s|%s|%.1f", (uint)vob, nameBuf, visualBuf, distM);
+
+			Stack_PushString(rowBuf);
+		}
+
+		Stack_PushInt((int)candidates.size());
+
+		static auto showMenu = (callVoidFunc)GetProcAddress(theApp.module, "ShowPickMenu");
+
+		if (!showMenu)
+		{
+			if (debug)
+				cmd << "[PICK] ShowPickMenu export not found, fallback to normal pick" << endl;
+
+			// no UI export: drop what was pushed, restore the normal pick
+			Stack_Pop();
+			for (size_t i = 0; i < candidates.size(); i++)
+				Stack_Pop();
+
+			wld->traceRayReport.foundVob = normalHit;
+			return false;
+		}
+
+		if (debug)
+			cmd << "[PICK] menu: candidates=" << candidates.size() << endl;
+
+		pickMenuActive = true;
+		showMenu();
+		return true;
+	}
 
 
 	void SpacerApp::SetProperties(zSTRING& propString, zSTRING classNameVob)
