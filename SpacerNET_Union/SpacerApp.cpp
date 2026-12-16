@@ -2245,10 +2245,12 @@ namespace GOTHIC_ENGINE {
 	// Overlap pick menu. Two sources share the click:
 	//  1) vobs with real hittable geometry - the mesh chain (nearest-hit
 	//     traces with an ever growing ignoreList); they never enter the menu
-	//     via bbox, the ray must actually hit them;
+	//     via bbox, the ray must actually hit them. A mesh hit ends the pick
+	//     directly: the nearest hit is selected, no menu;
 	//  2) vobs without hittable geometry (hidden visuals, animated vobs,
 	//     pfx, ...) - the last trace's loose traceRayVobList collection,
-	//     filtered by a real bbox-ray intersection test.
+	//     filtered by a real bbox-ray intersection test. The menu only
+	//     appears for such non-geometry overlaps.
 	// Exceptions in case 2: vobs behind the camera are dropped,
 	// zCVobLevelCompo is dropped, lights are collected by radius (50 sphere
 	// around the center - no visual, huge radius bbox), pfx needs its center
@@ -2349,6 +2351,90 @@ namespace GOTHIC_ENGINE {
 
 		if (wld->traceRayReport.foundHit && wld->traceRayReport.foundPoly)
 			wallDist = (wld->traceRayReport.foundIntersection - ray00).Length();
+
+		// mesh hit rule: if the ray hit real geometry the aim is
+		// unambiguous - take the nearest mesh hit, select it directly, no
+		// menu - unless hidden (showVisual=0) real-mesh vobs share the ray:
+		// they join the candidates and the menu lets the user choose
+		bool meshHit = !candidates.empty();
+
+		if (meshHit)
+		{
+			std::vector<zCVob*> hiddenMesh;
+
+			for (int i = 0; i < wld->traceRayVobList.GetNum(); i++)
+			{
+				zCVob* vob = wld->traceRayVobList.GetSafe(i);
+
+				if (!vob)
+					continue;
+
+				if (vob == ogame->GetCamera()->connectedVob
+					|| vob == camVob
+					|| vob == pfxManager.testVob
+					|| vob == currentVobRender
+					|| vob == currenItemRender
+					|| vob == bboxMaxsVob
+					|| vob == bboxMinsVob
+					|| vob == floorVob
+					|| vob == GetSelectedVob()
+					|| IsSpacerVob(vob)
+					|| vob->CastTo<zCVobLevelCompo>()
+					|| !MatchesPickFilter(vob, filterPickVobIndex))
+					continue;
+
+				if ((vob->GetPositionWorld() - camPos).Dot(rayV) < 0.0f)
+					continue;
+
+				if (wallDist >= 0 && (vob->GetPositionWorld() - ray00).Length() > wallDist)
+					continue;
+
+				// only the hidden real mesh: visual present, showVisual=0
+				zCVisual* vis = vob->GetVisual();
+
+				if (!vis || vob->GetShowVisual())
+					continue;
+
+				float scaleMin, scaleMax;
+
+				if (vob->bbox3D.IsIntersecting(ray00, ray, scaleMin, scaleMax)
+					&& scaleMax >= 0.0f && scaleMin <= 1.0f)
+				{
+					bool dup = false;
+
+					for (size_t k = 0; k < candidates.size(); k++)
+						if (candidates[k] == vob)
+						{
+							dup = true;
+							break;
+						}
+
+					for (size_t k = 0; k < hiddenMesh.size(); k++)
+						if (hiddenMesh[k] == vob)
+						{
+							dup = true;
+							break;
+						}
+
+					if (!dup)
+						hiddenMesh.push_back(vob);
+				}
+			}
+
+			if (hiddenMesh.empty())
+			{
+				wld->traceRayReport.foundVob = candidates[0];
+				return false;
+			}
+
+			// nearest mesh hit + the hidden mesh vobs: the menu shows
+			zCVob* nearest = candidates[0];
+			candidates.clear();
+			candidates.push_back(nearest);
+
+			for (size_t k = 0; k < hiddenMesh.size(); k++)
+				candidates.push_back(hiddenMesh[k]);
+		}
 
 		// case 2: the last trace's traceRayVobList (loose ray-bbox collection)
 		// holds the vobs the mesh chain cannot hit - hidden visuals, animated
@@ -2575,18 +2661,6 @@ namespace GOTHIC_ENGINE {
 					if (minDist > 50.0f)
 						candidates.erase(candidates.begin() + (i - 1));
 				}
-			}
-		}
-
-		// oCItem rule: if the ray hit an item vob (it has the real geometry),
-		// the result is immediate - select it without the menu even when
-		// other candidates share the click
-		for (size_t i = 0; i < candidates.size(); i++)
-		{
-			if (dynamic_cast<oCItem*>(candidates[i]))
-			{
-				wld->traceRayReport.foundVob = candidates[i];
-				return false;
 			}
 		}
 
