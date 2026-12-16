@@ -867,9 +867,14 @@ namespace GOTHIC_ENGINE {
 		if (debug)
 			cmd << "[REMOVE] RemoveVob enter vob=" << (int)pVob << endl;
 
+		if (!pVob)
+		{
+			return;
+		}
+
 		if (zCVobLevelCompo* level = dynamic_cast<zCVobLevelCompo*>(pVob))
 		{
-			if (level->globalVobTreeNode->GetFirstChild() != NULL)
+			if (level->globalVobTreeNode && level->globalVobTreeNode->GetFirstChild() != NULL)
 			{
 				print.PrintRed(GetLang("CANT_DELETE_LEVELCOMPO"));
 				return;

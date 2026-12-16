@@ -136,30 +136,65 @@ namespace GOTHIC_ENGINE {
 
 		theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
+		// freed child of an already removed subtree: the snapshot list holds
+		// raw pointers, so compare pointer values only, no dereference
+		std::vector<uint> processed;
+
 		for (int i = 0; i < count; i++)
 		{
 			zCVob* vob = activeVobList.GetSafe(i);
 
-			if (vob)
+			if (!vob)
 			{
-				if (IsSpacerVob(vob))
+				continue;
+			}
+
+			bool isProcessed = false;
+			for (size_t p = 0; p < processed.size(); ++p)
+			{
+				if (processed[p] == (uint)vob) { isProcessed = true; break; }
+			}
+			if (isProcessed)
+			{
+				continue;
+			}
+
+			if (IsSpacerVob(vob))
+			{
+				continue;
+			}
+
+			bool remove = false;
+
+			if (auto visual = vob->GetVisual())
+			{
+				if (visual->GetVisualName().Length() > 0)
 				{
-					continue;
+					remove = pDebugList.IsInList(visual->GetVisualName());
 				}
+			}
 
-				if (auto visual = vob->GetVisual())
+			if (remove)
+			{
+				// mark the whole subtree as processed before removal
+				processed.push_back((uint)vob);
+				if (vob->globalVobTreeNode)
 				{
-					if (visual->GetVisualName().Length() > 0)
+					std::vector<zCTree<zCVob>*> nodes;
+					nodes.push_back(vob->globalVobTreeNode);
+					for (size_t n = 0; n < nodes.size(); ++n)
 					{
-						if (pDebugList.IsInList(visual->GetVisualName()))
+						for (zCTree<zCVob>* c = nodes[n]->GetFirstChild(); c; c = c->GetNextChild())
 						{
-							//cmd << "Remove: " << visual->GetVisualName() << endl;
-
-							theApp.RemoveVob(vob);
+							if (c->GetData()) processed.push_back((uint)c->GetData());
+							nodes.push_back(c);
 						}
 					}
-					
 				}
+
+				//cmd << "Remove: " << visual->GetVisualName() << endl;
+
+				theApp.RemoveVob(vob);
 			}
 		}
 

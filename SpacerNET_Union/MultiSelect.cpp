@@ -282,7 +282,37 @@ namespace GOTHIC_ENGINE {
         theApp.groupVobRemoval = true;
         theApp.groupVobRemovalCount = count;
         theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
+
+        // nested selection protection: a selected vob whose subtree was already
+        // removed with an ancestor must not go through the removal path again
+        // (double OnRemoveVob events, RemoveVobSubtree on a detached node).
+        // Pointer values are compared only, no dereference.
+        std::vector<uint> processed;
+
         for (auto vob : selected) {
+            bool isProcessed = false;
+            for (size_t p = 0; p < processed.size(); ++p) {
+                if (processed[p] == (uint)vob) { isProcessed = true; break; }
+            }
+            if (isProcessed) {
+                vob->Release();
+                continue;
+            }
+
+            // mark the whole subtree as processed before removal (the AddRef
+            // above keeps every selected vob alive, the tree is still intact)
+            processed.push_back((uint)vob);
+            if (vob->globalVobTreeNode) {
+                std::vector<zCTree<zCVob>*> nodes;
+                nodes.push_back(vob->globalVobTreeNode);
+                for (size_t n = 0; n < nodes.size(); ++n) {
+                    for (zCTree<zCVob>* c = nodes[n]->GetFirstChild(); c; c = c->GetNextChild()) {
+                        if (c->GetData()) processed.push_back((uint)c->GetData());
+                        nodes.push_back(c);
+                    }
+                }
+            }
+
             if (ogame && vob->GetHomeWorld() == ogame->GetWorld())
                 theApp.RemoveVob(vob);
             vob->Release();
