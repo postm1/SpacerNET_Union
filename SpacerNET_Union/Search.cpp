@@ -813,18 +813,33 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 	// children, trafo and collisions move to the new vob
 	void SpacerApp::ExchangeConvertVobs(zCVob* vob, zCVob* newVob)
 	{
+		bool debug = false; // debug output to console
+
+		if (debug)
+			cmd << "[XFER] Exchange: old=" << (int)vob << " new=" << (int)newVob << endl;
+
 		if (!vob || !newVob || !vob->globalVobTreeNode)
 		{
+			if (debug)
+				cmd << "[XFER] Exchange: EXIT early (old=" << (int)vob
+					<< " new=" << (int)newVob << " node=" << (vob ? (int)vob->globalVobTreeNode : 0) << endl;
 			return;
 		}
 
 		zCWorld* wld = vob->GetHomeWorld();
 		if (!wld)
 		{
+			if (debug)
+				cmd << "[XFER] Exchange: EXIT no world. old=" << (int)vob << endl;
 			return;
 		}
 
 		zCTree<zCVob>* parentNode = vob->globalVobTreeNode->GetParent();
+
+		if (debug)
+			cmd << "[XFER] Exchange: old=" << (int)vob << " parentNode=" << (int)parentNode
+				<< " parentVob=" << (parentNode && parentNode->GetData() ? (int)parentNode->GetData() : 0)
+				<< " children=" << (vob->globalVobTreeNode->GetFirstChild() ? "yes" : "no") << endl;
 
 		theApp.SetChangesWereMade(true);
 
@@ -857,6 +872,10 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 			if (childVob)
 			{
+				if (debug)
+					cmd << "[XFER] Exchange: move child=" << (int)childVob
+						<< " class=" << childVob->_GetClassDef()->GetClassName_().ToChar() << endl;
+
 				wld->MoveVobSubtreeTo(childVob, newVob->globalVobTreeNode);
 
 				if (updateParentRemoveNode)
@@ -871,6 +890,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		}
 
 		// delete the old vob (already without children)
+		if (debug)
+			cmd << "[XFER] Exchange: RemoveVob old=" << (int)vob << endl;
+
 		RemoveVob(vob, false);
 	}
 
@@ -1287,6 +1309,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
 				zCVob* vob = resultFound[i];
+
+				if (debug)
+					cmd << "[CONVERT] loop i=" << i << " vob=" << (int)vob << endl;
 
 				if (vob && arr.SearchEqual((uint)vob) == Invalid)
 				{
