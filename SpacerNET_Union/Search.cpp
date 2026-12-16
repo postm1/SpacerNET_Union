@@ -697,6 +697,58 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		arch->Close();
 		zRELEASE(arch);
 
+		// Перенос свойств визуала (zCDecal и др.): старый дамп содержит
+		// вложенный визуал (zCVob::Archive -> WriteObject("visual", ...)),
+		// а структура нового вобы без визуала - нет, поэтому визуал
+		// пересоздаётся по имени со значениями по умолчанию.
+		//Merge по именам из старого дампа в уже созданный визуал.
+		if (currentConvertVob && currentConvertVob->GetVisual() && newVob->GetVisual())
+		{
+			zCArchiver* archNewVis = zarcFactory->CreateArchiverWrite(zARC_MODE_ASCII_PROPS, 0, 0);
+			archNewVis->SetStringEOL(zSTRING("\n"));
+			archNewVis->WriteObject(newVob->GetVisual());
+			zSTRING newVisBuf;
+			archNewVis->GetBufferString(newVisBuf);
+			archNewVis->Close();
+			zRELEASE(archNewVis);
+
+			std::vector<std::string> newVisLines;
+			SplitArchiveLines(newVisBuf.ToChar(), newVisLines);
+
+			std::string visResult;
+
+			for (size_t i = 0; i < newVisLines.size(); i++)
+			{
+				std::string line = newVisLines[i];
+				std::string name;
+				size_t valueStart = 0;
+
+				if (ParseArchivePropLine(line, name, valueStart))
+				{
+					auto it = oldValues.find(name);
+
+					if (it != oldValues.end())
+					{
+						line = line.substr(0, valueStart) + it->second;
+					}
+				}
+
+				visResult += line + "\n";
+			}
+
+			zCBuffer zbufVis((void*)visResult.c_str(), (unsigned long)visResult.length());
+
+			zCArchiver* archVis = zarcFactory->CreateArchiverRead(&zbufVis, 0);
+			archVis->SetStringEOL(zSTRING("\n"));
+			archVis->ReadObject(newVob->GetVisual());
+			archVis->Close();
+			zRELEASE(archVis);
+
+			if (dbg)
+				cmd << "[CONVERT] SearchDoConvert: visual transfer done. visual="
+					<< (int)newVob->GetVisual() << endl;
+		}
+
 		currentConvertNewVob = newVob; // ref создания; мир возьмёт свой
 
 		if (dbg)
