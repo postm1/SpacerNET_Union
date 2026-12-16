@@ -254,7 +254,7 @@ namespace GOTHIC_ENGINE {
 		return foundUniqVob;
 	}
 
-	void SpacerApp::CreateNewVob(CString classNamePtr, CString vobNamePtr, CString visual, int dyn, int stat, int isStaticVob)
+	void SpacerApp::CreateNewVob(CString classNamePtr, CString vobNamePtr, CString visual, int dyn, int stat, int isStaticVob, int aniMode, float aniModeStrength)
 	{
 		zSTRING className = zSTRING(classNamePtr);
 		zSTRING vobName = zSTRING(vobNamePtr);
@@ -455,6 +455,10 @@ namespace GOTHIC_ENGINE {
 			newvob->SetCollDetDyn(dyn);
 			newvob->SetCollDetStat(stat);
 			newvob->SetStaticVob(isStaticVob);
+#if ENGINE >= Engine_G2
+			newvob->m_AniMode = (zTAnimationMode)aniMode;
+			newvob->m_aniModeStrength = aniModeStrength;
+#endif
 		
 
 			theApp.selectNextVobForce = true;

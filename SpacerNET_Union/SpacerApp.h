@@ -414,7 +414,7 @@ namespace GOTHIC_ENGINE {
 
 		void CreateNewFreepoint(CString classNameChar, CString nameVob, bool autoName, bool ground);
 
-		void CreateNewVob(CString classNamePtr, CString vobNamePtr, CString visual, int dyn, int stat, int isStaticVob = 0);
+		void CreateNewVob(CString classNamePtr, CString vobNamePtr, CString visual, int dyn, int stat, int isStaticVob = 0, int aniMode = 0, float aniModeStrength = 0);
 
 		void CreatePFX(CString name);
 
