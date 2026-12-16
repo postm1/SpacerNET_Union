@@ -102,7 +102,39 @@ namespace GOTHIC_ENGINE {
 		// overlap pick menu: green bbox of the candidate under the mouse
 		// (before the early returns: this loop runs during the vob render pass)
 		if (pickMenuHoverVob)
-			pickMenuHoverVob->bbox3D.Draw(GFX_GREEN);
+		{
+			if (pickMenuHoverVob->CastTo<zCVobLight>()
+				|| pickMenuHoverVob->CastTo<zCVobSound>())
+			{
+				// the light/sound bbox is the huge radius - draw a small
+				// manual box around its center so the highlight is visible
+				zVEC3 center = pickMenuHoverVob->GetPositionWorld();
+				zTBBox3D box;
+
+				if (pickMenuHoverVob->CastTo<zCVobSound>())
+				{
+					// the sound box: higher above the vob position and a
+					// bit taller (separate from the light box)
+					const float SOUND_XZ = 25.0f;
+					const float SOUND_Y0 = 30.0f;
+					const float SOUND_Y1 = 110.0f;
+
+					box.mins = center + zVEC3(-SOUND_XZ, SOUND_Y0, -SOUND_XZ);
+					box.maxs = center + zVEC3(SOUND_XZ, SOUND_Y1, SOUND_XZ);
+				}
+				else
+				{
+					const float LIGHT_BOX = 25.0f;
+
+					box.mins = center - zVEC3(LIGHT_BOX, LIGHT_BOX, LIGHT_BOX);
+					box.maxs = center + zVEC3(LIGHT_BOX, LIGHT_BOX, LIGHT_BOX);
+				}
+
+				box.Draw(GFX_GREEN);
+			}
+			else
+				pickMenuHoverVob->bbox3D.Draw(GFX_GREEN);
+		}
 
 		if (vobListVisualActive)
 		{

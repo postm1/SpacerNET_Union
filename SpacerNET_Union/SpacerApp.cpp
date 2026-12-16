@@ -2249,10 +2249,11 @@ namespace GOTHIC_ENGINE {
 	//  2) vobs without hittable geometry (hidden visuals, animated vobs,
 	//     pfx, ...) - the last trace's loose traceRayVobList collection,
 	//     filtered by a real bbox-ray intersection test.
-	// Exceptions in case 2: vobs behind the camera are dropped, zones are
-	// dropped, lights are collected by radius (50 sphere around the center -
-	// no visual, huge radius bbox), pfx needs its center within 50 of the
-	// ray, vobs without a visual are editor junk and skipped.
+	// Exceptions in case 2: vobs behind the camera are dropped,
+	// zCVobLevelCompo is dropped, lights are collected by radius (50 sphere
+	// around the center - no visual, huge radius bbox), pfx needs its center
+	// within 50 of the ray, vobs without a visual are editor junk (the zones
+	// land here) and skipped.
 	// When several candidates share the click, hand the list to the UI instead
 	// of auto-selecting the nearest hit. Returns false when the normal
 	// selection should proceed; normalHit is restored into the trace report in
@@ -2318,6 +2319,7 @@ namespace GOTHIC_ENGINE {
 				|| vob->CastTo<zCVobSpot>()
 				|| vob->CastTo<zCVobSound>()
 				|| vob->CastTo<zCVobLight>()
+				|| vob->CastTo<zCVobLevelCompo>()
 				|| !MatchesPickFilter(vob, filterPickVobIndex));
 
 			// this vob is covered by the ray now: ignore it and trace further
@@ -2338,6 +2340,15 @@ namespace GOTHIC_ENGINE {
 					candidates.push_back(vob);
 			}
 		}
+
+		// static geometry (wall/floor) blocks the view: the ray's hit point
+		// with it is the distance limit - nothing behind becomes a candidate
+		// (the mesh chain above cannot pass the wall either: the engine
+		// compares vob hits with the static hit distance)
+		zVALUE wallDist = -1;
+
+		if (wld->traceRayReport.foundHit && wld->traceRayReport.foundPoly)
+			wallDist = (wld->traceRayReport.foundIntersection - ray00).Length();
 
 		// case 2: the last trace's traceRayVobList (loose ray-bbox collection)
 		// holds the vobs the mesh chain cannot hit - hidden visuals, animated
@@ -2364,6 +2375,7 @@ namespace GOTHIC_ENGINE {
 				|| vob == floorVob
 				|| vob == GetSelectedVob()
 				|| IsSpacerVob(vob)
+				|| vob->CastTo<zCVobLevelCompo>()
 				|| !MatchesPickFilter(vob, filterPickVobIndex))
 				continue;
 
@@ -2373,8 +2385,8 @@ namespace GOTHIC_ENGINE {
 			if ((vob->GetPositionWorld() - camPos).Dot(rayV) < 0.0f)
 				continue;
 
-			// zones are dropped
-			if (vob->CastTo<zCZone>())
+			// behind the static wall hit
+			if (wallDist >= 0 && (vob->GetPositionWorld() - ray00).Length() > wallDist)
 				continue;
 
 			// light: collected by radius (small sphere around the center) -
@@ -2434,12 +2446,14 @@ namespace GOTHIC_ENGINE {
 			}
 		}
 
-		// animate vobs and lights: the tracer's leaf collection can miss them
-		// (animate vobs move, lights live in a separate leaf list) - collect
+		// animate vobs, lights and sounds: the tracer's leaf collection can
+		// miss them (animate vobs move, lights live in a separate leaf list,
+		// sounds are zone subclasses dropped by the zone check) - collect
 		// them from the global class lists and run the same case-2 rules
 		zCArray<zCVob*> classList;
 		wld->SearchVobListByBaseClass(zCVobAnimate::classDef, classList, 0);
 		wld->SearchVobListByClass(zCVobLight::classDef, classList, 0);
+		wld->SearchVobListByBaseClass(zCVobSound::classDef, classList, 0);
 
 		if (debug)
 			cmd << "[PICK] classdef collect: " << classList.GetNumInList() << endl;
@@ -2469,6 +2483,10 @@ namespace GOTHIC_ENGINE {
 			if ((vob->GetPositionWorld() - camPos).Dot(rayV) < 0.0f)
 				continue;
 
+			// behind the static wall hit
+			if (wallDist >= 0 && (vob->GetPositionWorld() - ray00).Length() > wallDist)
+				continue;
+
 			bool dup = false;
 
 			for (size_t k = 0; k < candidates.size(); k++)
@@ -2490,6 +2508,16 @@ namespace GOTHIC_ENGINE {
 				continue;
 			}
 
+			// sound: zone subclass, no visual, huge radius bbox (default
+			// 1500) - same rule as light (small sphere around the center)
+			if (vob->CastTo<zCVobSound>())
+			{
+				if (IsSphIntersect(camPos, vob->GetPositionWorld(), rayV, LIGHT_RAY_SIZE) != NULL)
+					candidates.push_back(vob);
+
+				continue;
+			}
+
 			// animate: the engine's own test, exactly like the ctrl pick
 			// mode (zTRACERAY_VOB_BBOX stops zCVob::TraceRay at the bbox
 			// stage, the mesh test never runs)
@@ -2497,6 +2525,69 @@ namespace GOTHIC_ENGINE {
 
 			if (vob->TraceRay(ray00, ray, zTRACERAY_VOB_BBOX, report))
 				candidates.push_back(vob);
+		}
+
+		// pfx near geometry rule: if a real-geometry body shares the click,
+		// a pfx candidate farther than 50 from the nearest geometry vob is
+		// rejected (a distant pfx clipping the ray is not part of the body)
+		{
+			std::vector<zCVob*> geoVobs;
+
+			for (size_t i = 0; i < candidates.size(); i++)
+			{
+				zCVob* vob = candidates[i];
+				zCVisual* vis = vob->GetVisual();
+
+				if (vis
+					&& vob->GetShowVisual()
+					&& !vob->CastTo<zCVobAnimate>()
+					&& vis->GetVisualName().Search(".PFX", 1) == -1
+					&& vis->GetVisualName().Search(".pfx", 1) == -1)
+					geoVobs.push_back(vob);
+			}
+
+			if (!geoVobs.empty())
+			{
+				for (size_t i = candidates.size(); i > 0; i--)
+				{
+					zCVob* vob = candidates[i - 1];
+					zCVisual* vis = vob->GetVisual();
+
+					bool isPfx = (vis
+						&& (vis->GetVisualName().Search(".PFX", 1) != -1
+							|| vis->GetVisualName().Search(".pfx", 1) != -1));
+
+					if (!isPfx)
+						continue;
+
+					// distance to the nearest geometry vob
+					float minDist = 1000000.0f;
+					zVEC3 pos = vob->GetPositionWorld();
+
+					for (size_t k = 0; k < geoVobs.size(); k++)
+					{
+						float d = pos.Distance(geoVobs[k]->GetPositionWorld());
+
+						if (d < minDist)
+							minDist = d;
+					}
+
+					if (minDist > 50.0f)
+						candidates.erase(candidates.begin() + (i - 1));
+				}
+			}
+		}
+
+		// oCItem rule: if the ray hit an item vob (it has the real geometry),
+		// the result is immediate - select it without the menu even when
+		// other candidates share the click
+		for (size_t i = 0; i < candidates.size(); i++)
+		{
+			if (dynamic_cast<oCItem*>(candidates[i]))
+			{
+				wld->traceRayReport.foundVob = candidates[i];
+				return false;
+			}
 		}
 
 		// sort by vob type: real geometry bodies first, then pfx, then
