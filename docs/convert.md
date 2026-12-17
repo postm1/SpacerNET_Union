@@ -69,6 +69,21 @@
    хронология выбора класса/режима/радио/цели) оставлены в коде под флагом
    `bool debug = false` в каждой функции.
 
+  6. **Ошибка «адрес-ключ уже есть в globalEntries» при конвертации TGA→TGA (декали).**
+    (2026-12-17) Причина: цикл конвертации идёт внутри `toggleUIElement(UI_ALL_VOBS_TREE_LIST,
+    FALSE)` → `BeginVobRemovalBatch()`. В batch-режиме `OnVobRemove` только копит адреса в
+    `pendingVobRemoves`, а запись остаётся в `globalEntries`; старый воб при этом освобождается
+    (`zRELEASE` → `delete`). На следующей итерации `SearchDoConvert` → `CreateNewInstance`
+    (тот же класс zCVob → тот же размер аллокации) получает из кучи ровно этот адрес →
+    `OnVobInsert` видит `globalEntries.ContainsKey(vob) == true` → ошибка + `return` (новый воб
+    не попадает в дерево, хотя в мире есть). Поэтому TGA→TGA (один класс/размер) ломается, а
+    TGA→3DS (другой размер) — нет. Это не zCDecal: визуал тут ни при чём, дело в переиспользовании
+    адреса кучей. **Исправлено (UI, `ObjTree.cs` → `OnVobInsert`):** если ключ есть, но адрес
+    числится в `pendingVobRemoves` — это мёртвый воб, чей адрес переиспользован; чистим старую
+    запись (`RemoveChildNodesRecursive(stale)` + `globalEntries.Remove(vob)`) и вставляем новый
+    воб на его место, вместо ложной коллизии. Настоящая коллизия (адрес не в batch) по-прежнему
+    даёт ошибку. Движок не менялся.
+
 ## Сборка и запуск
 
 1. **C++ (движок, `SpacerNetUnion_h\SpacerNET_Union`)** — Visual Studio 2015 (v140, Windows XP
