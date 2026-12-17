@@ -845,7 +845,10 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		if (!vob) return false;
 
 		bool debug = false; // debug output to console
+		bool timing = false; // timing output to console (diagnosing slow conversion)
 		const bool dbg = debug && convertDbgCount < CONVERT_DBG_LIMIT;
+
+		DWORD t0 = GetTickCount();
 
 		if (dbg)
 			cmd << "[CONVERT] SearchHandleConvert: vob=" << (int)vob
@@ -862,6 +865,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		arch->Close();
 		zRELEASE(arch);
 
+		DWORD tDump = GetTickCount();
+
 		currentConvertVob = vob;
 		currentConvertNewVob = NULL;
 
@@ -870,6 +875,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		if (dbg)
 			cmd << "[CONVERT] SearchHandleConvert: ConvertVobs ptr=" << (int)convert << endl;
 		convert();
+
+		DWORD tUi = GetTickCount();
 
 		bool result = false;
 
@@ -884,7 +891,16 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			result = true;
 		}
 
+		DWORD tExchange = GetTickCount();
+
 		currentConvertVob = NULL;
+
+		if (timing)
+			cmd << "[CONVERT] SearchHandleConvert: vob=" << (int)vob
+				<< " dumpMs=" << (tDump - t0)
+				<< " uiMs=" << (tUi - tDump)
+				<< " exchangeMs=" << (tExchange - tUi)
+				<< " totalMs=" << (tExchange - t0) << endl;
 
 		if (dbg)
 			cmd << "[CONVERT] SearchHandleConvert: result=" << (int)result << endl;
@@ -897,6 +913,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 	void SpacerApp::ExchangeConvertVobs(zCVob* vob, zCVob* newVob)
 	{
 		bool debug = false; // debug output to console
+		bool timing = false; // timing output to console (diagnosing slow conversion)
+
+		DWORD t0 = GetTickCount();
 
 		if (debug)
 			cmd << "[XFER] Exchange: old=" << (int)vob << " new=" << (int)newVob << endl;
@@ -941,6 +960,8 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			return; // not inserted; the old vob stays
 		}
 
+		DWORD tAdd = GetTickCount();
+
 		// OnCreateVob (UI tree, restorator, events) was already called by the
 		// zCBspTree::AddVob hook on AddVobAsChild/AddVob - do not call it again
 
@@ -972,11 +993,20 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			iNode = nextNode;
 		}
 
+		DWORD tChildren = GetTickCount();
+
 		// delete the old vob (already without children)
 		if (debug)
 			cmd << "[XFER] Exchange: RemoveVob old=" << (int)vob << endl;
 
 		RemoveVob(vob, false);
+
+		if (timing)
+			cmd << "[XFER] Exchange: old=" << (int)vob
+				<< " addMs=" << (tAdd - t0)
+				<< " childrenMs=" << (tChildren - tAdd)
+				<< " removeMs=" << (GetTickCount() - tChildren)
+				<< " totalMs=" << (GetTickCount() - t0) << endl;
 	}
 
 	static int Compare_VobNames(const void *arg1, const void *arg2)
@@ -1379,6 +1409,7 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 		if (searchType == SearchVobType::Convert)
 		{
 			bool debug = false; // debug output to console
+			bool timing = false; // timing output to console (diagnosing slow conversion)
 
 			theApp.SetSelectedVob(NULL);
 
@@ -1388,6 +1419,14 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 				cmd << "[CONVERT] SearchFillVobClass: Convert branch, resultFound="
 					<< resultFound.GetNum() << " selectedCount=" << selectedCount
 					<< " cur_vob_convert=" << (int)search.cur_vob_convert << endl;
+
+			DWORD tLoop = GetTickCount();
+
+			// Suspend tree updates for the whole batch: per-vob OnVobRemove
+			// forced a full TreeView repaint (~200 ms each) plus a dictionary
+			// rebuild; the removal batch defers all UI work to one refresh at
+			// the end (same pattern as the ReplaceVobTree branch below).
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
@@ -1414,15 +1453,26 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 					//cmd << "Replace vob: " << GetVobName(vob) << endl;
 
+					DWORD tVob = GetTickCount();
+
 					if (SearchHandleConvert(resultFound[i]))
 					{
 						resultCount += 1;
 					}
 
+					if (timing)
+						cmd << "[CONVERT] loop i=" << i << " vobMs=" << (GetTickCount() - tVob) << endl;
+
 					arr.Insert((uint)vob);
 				}
 
 			}
+
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+
+			if (timing)
+				cmd << "[CONVERT] SearchFillVobClass: Convert done, resultCount=" << resultCount
+					<< " totalMs=" << (GetTickCount() - tLoop) << endl;
 
 			if (debug)
 				cmd << "[CONVERT] SearchFillVobClass: Convert done, resultCount=" << resultCount << endl;
