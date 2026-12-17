@@ -546,6 +546,9 @@ namespace GOTHIC_ENGINE {
 
 		set = new CSetting(TYPE_INT, "SPACER", "infoWinzShowActions", "1");
 		list.Insert("infoWinzShowActions", set);
+
+		set = new CSetting(TYPE_INT, "SPACER", "infoWinIgnoreMsgInConvert", "1");
+		list.Insert("infoWinIgnoreMsgInConvert", set);
 		
 		set = new CSetting(TYPE_INT, "SPACER", "bShowTextBack", "1");
 		list.Insert("bShowTextBack", set);

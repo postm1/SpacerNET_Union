@@ -1444,6 +1444,16 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			// the end (same pattern as the ReplaceVobTree branch below).
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
+			// conversion in progress: the UI suppresses user action log messages
+			// (parent change / vob inserted / vob removed) while this flag is set
+			static auto convertModeFunc = (callVoidFunc)GetProcAddress(theApp.module, "OnConvertMode");
+
+			if (convertModeFunc)
+			{
+				Stack_PushInt(1);
+				convertModeFunc();
+			}
+
 			for (int i = 0; i < resultFound.GetNum(); i++)
 			{
 				zCVob* vob = resultFound[i];
@@ -1485,6 +1495,12 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			}
 
 			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+
+			if (convertModeFunc)
+			{
+				Stack_PushInt(0);
+				convertModeFunc();
+			}
 
 			if (timing)
 				cmd << "[CONVERT] SearchFillVobClass: Convert done, resultCount=" << resultCount
