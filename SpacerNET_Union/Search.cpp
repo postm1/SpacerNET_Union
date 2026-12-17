@@ -13,6 +13,51 @@ namespace GOTHIC_ENGINE {
 	const char		LIST_PREFIX = '.';
 	const char		LIST_POSTFIX = ' ';
 
+	// Classes forbidden for conversion: vobs of these classes (and their
+	// subclasses) can neither be a conversion source nor a conversion target.
+	static bool IsConvertForbiddenClass(zCClassDef* classDef)
+	{
+		static const char* forbidden[] = {
+			"zCZone",
+			"zCVobWaypoint",
+			"zCVobSpot",
+			"zCVobStartpoint",
+			"zCVobLight",
+			"zCCSCamera",
+			"zCCamTrj_KeyFrame",
+			"oCDummyVobGenerator",
+			"oCVisualFX",
+			"zCEarthquake",
+			"zCMusicControler",
+			"zCVobLensFlare",
+			"zCVobScreenFX",
+			"zCVobStair",
+			"zCTouchAnimate",
+			"zCTouchAnimateSound",
+			"zCTouchDamage",
+			"zCVobLevelCompo",
+		};
+
+		if (!classDef)
+		{
+			return false;
+		}
+
+		// walk the hierarchy up: subclasses of a forbidden class are forbidden too
+		for (zCClassDef* cd = classDef; cd != NULL; cd = cd->GetBaseClassDef())
+		{
+			for (int i = 0; i < (int)(sizeof(forbidden) / sizeof(forbidden[0])); i++)
+			{
+				if (cd->GetClassName_() == forbidden[i])
+				{
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
 	
 
 	std::map<CString, SearchVobEntry> searchEntries;
@@ -124,6 +169,13 @@ namespace GOTHIC_ENGINE {
 
 			if (classDef->GetBaseClassDef() == parentClassDef) {
 
+				// forbidden classes are not offered as conversion targets;
+				// their subclasses are forbidden too, so do not recurse
+				if (IsConvertForbiddenClass(classDef))
+				{
+					continue;
+				}
+
 				zBOOL baseOK;
 				if (classDef->GetBaseClassDef())
 				{
@@ -171,9 +223,15 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			if (found)
 			{
 				int entryCount = 0;
-				Stack_PushString(vobClass->GetClassName_());
-				callFunc();
-				entryCount++;
+
+				// the class itself: skip if forbidden for conversion
+				if (!IsConvertForbiddenClass(vobClass))
+				{
+					Stack_PushString(vobClass->GetClassName_());
+					callFunc();
+					entryCount++;
+				}
+
 				Stack_PushString("--------up-classing-------");
 				callFunc();
 				entryCount++;
@@ -195,6 +253,13 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 					if (classDef)
 					{
 						count--;
+
+						// forbidden base classes are not offered as targets
+						if (IsConvertForbiddenClass(classDef))
+						{
+							continue;
+						}
+
 						s = Characters(LIST_PREFIX, count * 2) + A classDef->GetClassName_();
 						if (classDef->IsAbstractClass()) s = s + A LIST_ABSTRACT;
 
@@ -629,6 +694,24 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 				if (targetClass) cmd << " abstract=" << (int)targetClass->IsAbstractClass();
 				cmd << endl;
 			}
+			return;
+		}
+
+		// forbidden target class -> refuse conversion
+		if (IsConvertForbiddenClass(targetClass))
+		{
+			if (dbg)
+				cmd << "[CONVERT] SearchDoConvert: EXIT - target class forbidden: "
+					<< targetClass->GetClassName_().ToChar() << endl;
+			return;
+		}
+
+		// forbidden source vob class -> refuse conversion (safety net; the
+		// Convert branch of SearchFillVobClass already skips such vobs)
+		if (currentConvertVob && IsConvertForbiddenClass(currentConvertVob->_GetClassDef()))
+		{
+			if (dbg)
+				cmd << "[CONVERT] SearchDoConvert: EXIT - source vob class forbidden" << endl;
 			return;
 		}
 
@@ -1315,8 +1398,12 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 
 				if (vob && arr.SearchEqual((uint)vob) == Invalid)
 				{
-					if (dynamic_cast<zCZone*>(vob))
+					// forbidden for conversion (zCZone and subclasses, waypoints,
+					// spots, lights, ...): such vobs are never converted;
+					// log the skip with vob name + class so the player sees why
+					if (IsConvertForbiddenClass(vob->_GetClassDef()))
 					{
+						PrintInfoWinMessage(GetLang("CONVERT_SKIP_FORBIDDEN_VOBS") + GetVobNameSafe(vob).ToChar());
 						continue;
 					}
 
