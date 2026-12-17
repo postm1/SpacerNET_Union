@@ -33,6 +33,36 @@ namespace GOTHIC_ENGINE {
 
 			if (vob)
 			{
+				// Nesting depth: count the vob ancestors above this vob (walk up
+				// the tree, stop at the world root node which carries no vob data).
+				// Flag deep nesting (>= 5 levels). LevelCompo and Spacer vobs are
+				// exempt (the LevelCompo is a legitimate container).
+				if (!IsSpacerVob(vob) && !vob->CastTo<zCVobLevelCompo>())
+				{
+					int nestingDepth = 0;
+					zCTree<zCVob>* parentNode = vob->globalVobTreeNode ? vob->globalVobTreeNode->GetParent() : 0;
+
+					while (parentNode && parentNode->GetData())
+					{
+						nestingDepth++;
+						parentNode = parentNode->GetParent();
+					}
+
+					if (nestingDepth >= 5)
+					{
+						auto entry = new ErrorReportEntry();
+
+						entry->SetErrorType(ERROR_REPORT_TYPE_WARNING);
+						entry->SetProblemType(ERROR_REPORT_PROBLEM_TYPE_VOB_NESTING_DEPTH);
+						entry->SetObject((uint)vob);
+						entry->SetVobName(GetVobNameSafe(vob));
+						entry->SetMaterialName("");
+						entry->SetTextureName("");
+
+						AddEntry(entry);
+					}
+				}
+
 				if (IsSpacerVob(vob))
 				{
 					continue;
