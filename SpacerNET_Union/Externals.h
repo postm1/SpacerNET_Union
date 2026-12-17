@@ -71,7 +71,7 @@ namespace GOTHIC_ENGINE {
 		extern bool IsVirtualFile(CString fileName); \
 		extern void HandleInsertVobCopy(zCVob* pickedVob); \
 		extern bool CanChangeVobParent(zCVob* vob, zCVob* newParent); \
-		extern void HandleParentChange(zCVob* vob, zCVob* newParent, bool selectVob = true); \
+		extern void HandleParentChange(zCVob* vob, zCVob* newParent, bool selectVob = true, bool uiToggle = true); \
 		extern void GetChildrenUpdateParent(zCTree<zCVob>* node); \
 		extern void CALL_OnCreateVob(zCVob* pVob); \
 		extern void CALL_OnDeleteVob(zCVob* pVob); \

@@ -882,13 +882,19 @@ namespace GOTHIC_ENGINE {
 			addNode = (updateParentAddNode)GetProcAddress(theApp.module, "updateParentAddNode");
 		}
 		
+		if (!node)
+		{
+			return;
+		}
 
 		zCVob* vob = node->GetData();
-		zCVob* parentVob = vob->GetParentVob();
 
+		// NULL check: GetParentVob dereferences vob, so it must stay inside
+		// the vob test (a tree node can carry no data)
 		if (vob)
 		{
-			
+			zCVob* parentVob = vob->GetParentVob();
+
 			addNode((uint)vob, (uint)parentVob);
 		}
 
@@ -957,7 +963,9 @@ namespace GOTHIC_ENGINE {
 	}
 
 	//vob - The vob whose parent we are changing; newParent - new parent
-	void HandleParentChange(zCVob* vob, zCVob* newParent, bool selectVob)
+	//uiToggle - when false, the caller handles BeginUpdate/EndUpdate itself
+	//(batch moves: one tree repaint for the whole batch instead of per vob)
+	void HandleParentChange(zCVob* vob, zCVob* newParent, bool selectVob, bool uiToggle)
 	{
 		if (!ogame || !ogame->GetWorld() || !CanChangeVobParent(vob, newParent))
 			return;
@@ -966,7 +974,8 @@ namespace GOTHIC_ENGINE {
 
 		//cmd << "HandleParentChange: " << " vob: " << (int)vob << " newParent: " << (int)newParent << endl;
 
-		theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
+		if (uiToggle)
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
 		if (vob && vob != newParent && pWorld)
 		{
@@ -996,7 +1005,8 @@ namespace GOTHIC_ENGINE {
 				}
 				else
 				{
-					theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+					if (uiToggle)
+						theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
 					return;
 				}
 
@@ -1022,7 +1032,8 @@ namespace GOTHIC_ENGINE {
 			
 		}
 
-		theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+		if (uiToggle)
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
 	}
 
 	SpacerToolMode selectedTool = TM_NONE;

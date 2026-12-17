@@ -798,6 +798,20 @@ namespace GOTHIC_ENGINE {
 				return;
 			}
 
+			// Target: the parent of the selected vob. All descendants become
+			// its siblings (they get the same parent). If the selected vob has
+			// no parent there is nowhere to move them -> skip with a message.
+			zCVob* target = pVob->GetParentVob();
+
+			if (!target)
+			{
+				print.PrintRed(GetLang("REMOVE_AS_PARENT_NO_PARENT"));
+				return;
+			}
+
+			print.PrintGreen(GetLang("REMOVE_AS_PARENT_START"));
+			PrintInfoWinMessage(GetLang("REMOVE_AS_PARENT_START"));
+
 			SetChangesWereMade(true);
 
 			zCVob* parentSafe = pVob;
@@ -810,17 +824,31 @@ namespace GOTHIC_ENGINE {
 
 			}
 
-			//cmd << "changeParentList: " << changeParentList.GetNum() << endl;
+			// One BeginUpdate/EndUpdate pair for the whole batch: per-vob
+			// toggling forced a full TreeView repaint per vob (~100 ms each).
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, FALSE);
 
-			for (int i = 0; i < changeParentList.GetNum(); i++)
+			// Move bottom-up: the collected list is pre-order (a parent always
+			// comes before its children), so iterating in reverse moves the
+			// deepest vobs first. Each vob is then moved exactly once, with an
+			// already-empty subtree -> one linear pass, internal hierarchy lost.
+			int moved = 0;
+
+			for (int i = changeParentList.GetNum() - 1; i >= 0; i--)
 			{
 				auto curVob = changeParentList.GetSafe(i);
 
 				if (curVob && curVob != pVob)
 				{
-					HandleParentChange(curVob, NULL);
+					HandleParentChange(curVob, target, false, false);
+					moved++;
 				}
 			}
+
+			theApp.exports.toggleUIElement(UI_ALL_VOBS_TREE_LIST, TRUE);
+
+			print.PrintGreen(ToStr GetLang("REMOVE_AS_PARENT_DONE") + " " + ToStr moved);
+			PrintInfoWinMessage(ToStr GetLang("REMOVE_AS_PARENT_DONE") + " " + ToStr moved);
 
 			if (parentSafe)
 			{
