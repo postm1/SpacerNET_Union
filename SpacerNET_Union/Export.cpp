@@ -887,6 +887,26 @@ namespace GOTHIC_ENGINE {
 
 		}
 
+
+		__declspec(dllexport) int Extern_GetSearchFoundCount() {
+
+			// final found count of the last search (resultFound size), used by the
+			// UI to report "vobs to process" before the conversion result
+			return theApp.search.lastFoundCount;
+		}
+
+
+		__declspec(dllexport) void Extern_ClearConvertTarget() {
+
+			// "Old" radio: the conversion target must be NULL so the search/convert
+			// button acts as a plain search (SearchDoConvert exits on NULL target)
+			if (theApp.search.cur_vob_convert)
+			{
+				zRELEASE(theApp.search.cur_vob_convert);
+				theApp.search.cur_vob_convert = NULL;
+			}
+		}
+
 		__declspec(dllexport) void Extern_PrepareSearchEntry(int regExOn) {
 			theApp.PrepareSearchEntries(regExOn);
 		}

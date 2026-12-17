@@ -80,14 +80,15 @@ namespace GOTHIC_ENGINE {
 			int m_kf_pos;
 			zCVob* event_sourcevob;
 		};
-		struct 
+		struct
 		{
 			zCVob* cur_vob;
 			zCVob* cur_vob_convert;
 			zSTRING lastClass;
 			CString searchVobNameGlobal;
 			CString replaceZenPath;
-			
+			int lastFoundCount; // final found count of the last search (for the UI "vobs to process" report)
+
 		} search;
 
 		struct

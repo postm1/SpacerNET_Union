@@ -1283,6 +1283,9 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 			}
 		}
 
+		// final found count (for the "vobs to process" report in the UI)
+		theApp.search.lastFoundCount = resultFound.GetNum();
+
 		// search
 		if (searchType == SearchVobType::Search)
 		{
@@ -1419,6 +1422,19 @@ baseOK = (baseName == A classDef->GetBaseClassName());
 				cmd << "[CONVERT] SearchFillVobClass: Convert branch, resultFound="
 					<< resultFound.GetNum() << " selectedCount=" << selectedCount
 					<< " cur_vob_convert=" << (int)search.cur_vob_convert << endl;
+
+			// report the found count to the UI BEFORE the conversion starts:
+			// the "vobs to process" message must precede the conversion edits
+			if (search.cur_vob_convert)
+			{
+				static auto callCountFunc = (callVoidFunc)GetProcAddress(theApp.module, "OnConvertVobsCount");
+
+				if (callCountFunc)
+				{
+					Stack_PushInt(theApp.search.lastFoundCount);
+					callCountFunc();
+				}
+			}
 
 			DWORD tLoop = GetTickCount();
 

@@ -45,6 +45,7 @@ namespace GOTHIC_ENGINE {
 		this->currenItemRender = NULL;
 		this->search.cur_vob = NULL;
 		this->search.cur_vob_convert = NULL;
+		this->search.lastFoundCount = 0;
 		this->vobListSelectedIndex = 0;
 		this->firstTimeZenSaved = false;
 		this->pluginsChecked = false;
